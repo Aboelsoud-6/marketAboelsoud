@@ -10,6 +10,7 @@
 @media(prefers-color-scheme:dark){:root{--bg:#0e1a1d;--card:#16282c;--ink:#e9f1f2;--mute:#97aeb3;--brand:#2a8aa0;--line:#243b40}}
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
+.alr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 16px;background:var(--card);border-bottom:1px solid var(--line);font-size:13px;color:var(--mute)}.alr.on{color:var(--brand)}.alr button{padding:6px 12px;font-size:13px;white-space:nowrap}
 body{font-family:Cairo,Tahoma,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
 .box{max-width:380px;margin:12vh auto;padding:24px;background:var(--card);border-radius:18px;display:flex;flex-direction:column;gap:12px}
 form{display:flex;flex-direction:column;gap:12px}
@@ -43,6 +44,7 @@ label.ck{flex-direction:row;align-items:center;gap:6px;white-space:nowrap}label.
 
 <div id="app" hidden>
 <header><b>🛒 أبو السعود — لوحة التحكم</b><button onclick="out()">خروج</button></header>
+<div class="alr" id="alr"><span id="als">🔕 التنبيهات مقفولة (اضغط عشان يرن لما ييجي طلب)</span><button id="alb" onclick="enAl()">فعّل التنبيهات</button></div>
 <nav><button class="on" data-t="orders">الطلبات <i id="nn" hidden></i></button><button data-t="products">المنتجات</button><button data-t="settings">الإعدادات والتوصيل</button></nav>
 <main>
 <section id="t-orders"><div class="chips" id="of"></div><div id="ol"></div></section>
@@ -113,6 +115,7 @@ $('lf').onsubmit=async e=>{e.preventDefault();const m=$('lm');m.textContent='ج�
  try{await signInWithEmailAndPassword(auth,$('em').value.trim(),$('pw').value);m.textContent=''}
  catch(x){const c=x.code||'';m.textContent=LERR[c]||('خطأ: '+(c||x.message))}};
 window.out=()=>signOut(auth);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 onAuthStateChanged(auth,async u=>{
  $('login').hidden=!!u;$('noadm').hidden=true;$('app').hidden=true;
  if(!u)return;
@@ -124,12 +127,32 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
  ['orders','products','settings'].forEach(t=>$('t-'+t).hidden=t!==b.dataset.t)});
 
-const beep=()=>{try{const c=new AudioContext(),o=c.createOscillator();o.connect(c.destination);o.frequency.value=880;o.start();setTimeout(()=>{o.stop();c.close()},400)}catch(e){}};
+// ===== التنبيهات =====
+let AC=null,alOn=false,ringT=null,wl=null;const baseTitle=document.title;
+const tone=(f,t0,d)=>{const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,n+t0);g.gain.exponentialRampToValueAtTime(.5,n+t0+.02);g.gain.exponentialRampToValueAtTime(.0001,n+t0+d);o.connect(g);g.connect(AC.destination);o.start(n+t0);o.stop(n+t0+d+.05)};
+const beep=()=>{try{if(!AC)return;AC.resume();[880,1175,880,1175].forEach((f,i)=>tone(f,i*.28,.22));if(navigator.vibrate)navigator.vibrate([300,150,300,150,300])}catch(e){}};
+const nNew=()=>O.filter(o=>o.status==='new').length;
+function notify(n){try{if(!('Notification' in window)||Notification.permission!=='granted'||!document.hidden)return;
+ const o={body:n+' طلب جديد في انتظار التأكيد',icon:'icon-192.png',tag:'newOrder',renotify:true,vibrate:[300,150,300]};
+ if(navigator.serviceWorker&&navigator.serviceWorker.ready)navigator.serviceWorker.ready.then(r=>r.showNotification('🛒 طلب جديد',o)).catch(()=>{try{new Notification('🛒 طلب جديد',o)}catch(e){}});else new Notification('🛒 طلب جديد',o)}catch(e){}}
+function upd(added){const n=nNew();document.title=n?'('+n+') طلب جديد — أبو السعود':baseTitle;
+ if(added&&alOn){beep();notify(n)}
+ if(alOn&&n>0&&!ringT)ringT=setInterval(()=>{if(nNew()>0)beep();else{clearInterval(ringT);ringT=null}},20000);
+ if(n===0&&ringT){clearInterval(ringT);ringT=null}}
+window.enAl=async()=>{
+ try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();await AC.resume()}catch(e){}
+ let perm='';try{if('Notification' in window)perm=Notification.permission==='default'?await Notification.requestPermission():Notification.permission}catch(e){}
+ try{if('wakeLock' in navigator)wl=await navigator.wakeLock.request('screen')}catch(e){wl=null}
+ alOn=true;beep();upd(false);
+ $('alr').classList.add('on');
+ $('als').textContent='🔔 التنبيهات شغالة'+(perm==='granted'?'':' (إشعارات المتصفح مقفولة)')+(wl?' · الشاشة هتفضل منورة':'');
+ $('alb').textContent='جرّب الصوت';$('alb').onclick=()=>beep()};
+document.addEventListener('visibilitychange',async()=>{if(alOn&&document.visibilityState==='visible'&&'wakeLock' in navigator){try{wl=await navigator.wakeLock.request('screen')}catch(e){}}});
 
 function start(){if(started)return;started=true;
  onSnapshot(query(collection(db,'orders'),orderBy('createdAt','desc'),limit(100)),s=>{
-  if(!firstO&&s.docChanges().some(c=>c.type==='added'))beep();firstO=false;
-  O=s.docs.map(d=>({id:d.id,...d.data()}));dO()});
+  const added=!firstO&&s.docChanges().some(c=>c.type==='added');firstO=false;
+  O=s.docs.map(d=>({id:d.id,...d.data()}));dO();upd(added)});
  onSnapshot(collection(db,'products'),s=>{P=s.docs.map(d=>({id:d.id,...d.data()}));dP();dO()});
  onSnapshot(doc(db,'settings','shop'),s=>{if(sLoaded)return;sLoaded=true;if(!s.exists())setDoc(doc(db,'settings','shop'),DEF).catch(()=>{});fillS(s.exists()?s.data():DEF)})}
 
