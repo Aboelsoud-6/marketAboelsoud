@@ -9,6 +9,7 @@
 :root{--bg:#f2f5f5;--card:#fff;--ink:#14282d;--mute:#6b7f84;--brand:#0d4a5a;--sun:#f4b52c;--red:#c8342b;--line:#dfe7e8}
 @media(prefers-color-scheme:dark){:root{--bg:#0e1a1d;--card:#16282c;--ink:#e9f1f2;--mute:#97aeb3;--brand:#2a8aa0;--line:#243b40}}
 *{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
 body{font-family:Cairo,Tahoma,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
 .box{max-width:380px;margin:12vh auto;padding:24px;background:var(--card);border-radius:18px;display:flex;flex-direction:column;gap:12px}
 form{display:flex;flex-direction:column;gap:12px}
@@ -74,6 +75,13 @@ label.ck{flex-direction:row;align-items:center;gap:6px;white-space:nowrap}label.
 </main>
 </div>
 
+<script>
+document.getElementById('lf').addEventListener('submit',function(e){
+ if(window.__fbok)return;
+ e.preventDefault();
+ document.getElementById('lm').textContent=location.protocol==='file:'?'افتح اللوحة من رابط GitHub Pages مش من الملف على الموبايل':'Firebase لسه مبيتحمّلش. اتأكد من النت وحدّث الصفحة وجرب تاني';
+});
+</script>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import{getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
@@ -81,6 +89,7 @@ import{getFirestore,collection,doc,getDoc,setDoc,addDoc,updateDoc,deleteDoc,onSn
 
 import{cfg}from"./config.js";
 
+window.__fbok=true;
 const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
 const $=i=>document.getElementById(i),F=n=>$('f_'+n);
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -99,7 +108,10 @@ window.unseed=async()=>{const x=P.filter(p=>p.demo);if(!x.length){alert('مفي�
  if(confirm('تمسح '+x.length+' منتج تجريبي؟'))try{for(const p of x)await deleteDoc(doc(db,'products',p.id))}catch(e){alert(e.message)}};
 
 
-$('lf').onsubmit=async e=>{e.preventDefault();$('lm').textContent='';try{await signInWithEmailAndPassword(auth,$('em').value,$('pw').value)}catch(x){$('lm').textContent='الإيميل أو كلمة السر غلط'}};
+const LERR={'auth/invalid-credential':'الإيميل أو كلمة السر غلط','auth/wrong-password':'الإيميل أو كلمة السر غلط','auth/user-not-found':'الإيميل ده مش مسجل في Firebase','auth/invalid-email':'صيغة الإيميل غلط','auth/operation-not-allowed':'تسجيل الدخول بالإيميل مش مفعّل في Firebase (Authentication ثم Sign-in method ثم Email/Password)','auth/network-request-failed':'مفيش اتصال بالنت','auth/too-many-requests':'محاولات كتير، استنى شوية وجرب تاني','auth/unauthorized-domain':'الدومين مش مضاف في Authorized domains','auth/invalid-api-key':'مفتاح apiKey غلط في config.js','auth/api-key-not-valid.-please-pass-a-valid-api-key.':'مفتاح apiKey غلط في config.js'};
+$('lf').onsubmit=async e=>{e.preventDefault();const m=$('lm');m.textContent='جاري الدخول...';
+ try{await signInWithEmailAndPassword(auth,$('em').value.trim(),$('pw').value);m.textContent=''}
+ catch(x){const c=x.code||'';m.textContent=LERR[c]||('خطأ: '+(c||x.message))}};
 window.out=()=>signOut(auth);
 onAuthStateChanged(auth,async u=>{
  $('login').hidden=!!u;$('noadm').hidden=true;$('app').hidden=true;
