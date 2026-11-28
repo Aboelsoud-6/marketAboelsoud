@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة تحكم أبو السعود</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f5f5;--card:#fff;--ink:#14282d;--mute:#6b7f84;--brand:#0d4a5a;--sun:#f4b52c;--red:#c8342b;--line:#dfe7e8}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1a1d;--card:#16282c;--ink:#e9f1f2;--mute:#97aeb3;--brand:#2a8aa0;--line:#243b40}}
+*{box-sizing:border-box;margin:0}
+body{font-family:Cairo,Tahoma,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+.box{max-width:380px;margin:12vh auto;padding:24px;background:var(--card);border-radius:18px;display:flex;flex-direction:column;gap:12px}
+form{display:flex;flex-direction:column;gap:12px}
+input,select{font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:9px 11px;width:100%}
+button{font:inherit;font-weight:700;background:var(--brand);color:#fff;border:0;border-radius:10px;padding:9px 16px;cursor:pointer}
+button.gh{background:var(--line);color:var(--ink)}button.rd{background:var(--red)}
+header{background:var(--brand);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
+header button{background:#ffffff33}
+nav{display:flex;gap:6px;padding:10px 16px;overflow-x:auto;background:var(--card);position:sticky;top:56px;z-index:4}
+nav button{background:var(--line);color:var(--ink);white-space:nowrap}nav button.on{background:var(--sun);color:#3d2a00}
+nav i{background:var(--red);color:#fff;border-radius:9px;padding:0 7px;font-style:normal;font-size:12px;margin-inline-start:4px}
+main{max-width:900px;margin:0 auto;padding:16px}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;display:flex;flex-direction:column;gap:8px}
+label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:13px}
+label.ck{flex-direction:row;align-items:center;gap:6px;white-space:nowrap}label.ck input{width:auto}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.bar{display:flex;gap:8px;margin-bottom:12px}.r{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}.chips button{white-space:nowrap}
+.o{border-inline-start:6px solid var(--sun)}.o.s-new{border-color:var(--red)}.o.s-done{border-color:#2a9d5c;opacity:.75}.o.s-cancel{border-color:#999;opacity:.6}
+.pi{flex-direction:row;align-items:center;gap:10px;flex-wrap:wrap}.pi img{width:56px;height:56px;object-fit:cover;border-radius:10px;background:var(--line)}.pi .t{flex:1;min-width:140px}
+#pv{max-width:120px;border-radius:10px}
+.ar{display:grid;grid-template-columns:1fr 80px auto auto;gap:6px;align-items:center}
+.err{color:var(--red)}small{color:var(--mute)}a{color:var(--brand);font-weight:700}
+</style>
+</head>
+<body>
+<div id="login" class="box"><h2>🛒 لوحة تحكم أبو السعود</h2>
+<form id="lf"><input id="em" type="email" placeholder="الإيميل" required autocomplete="username"><input id="pw" type="password" placeholder="كلمة السر" required autocomplete="current-password"><button>دخول</button></form><p id="lm" class="err"></p></div>
+
+<div id="noadm" class="box" hidden><h2>الحساب ده مش مضاف كأدمن</h2><p>أضف المستند <b>admins</b> بالـ UID ده في Firestore (الخطوات في ملف README-AR.md):</p><code id="uid" style="word-break:break-all"></code><button class="gh" onclick="out()">خروج</button></div>
+
+<div id="app" hidden>
+<header><b>🛒 أبو السعود — لوحة التحكم</b><button onclick="out()">خروج</button></header>
+<nav><button class="on" data-t="orders">الطلبات <i id="nn" hidden></i></button><button data-t="products">المنتجات</button><button data-t="settings">الإعدادات والتوصيل</button></nav>
+<main>
+<section id="t-orders"><div class="chips" id="of"></div><div id="ol"></div></section>
+
+<section id="t-products" hidden>
+<div class="bar"><input id="ps" placeholder="ابحث باسم المنتج أو القسم"><button onclick="np()">+ منتج</button></div>
+<div class="bar"><button class="gh" onclick="seed()">+ منتجات تجريبية</button><button class="gh" onclick="unseed()">مسح التجريبي</button></div>
+<div id="pf" class="card" hidden>
+<label>اسم المنتج<input id="f_name"></label>
+<label>القسم<input id="f_cat" list="cl" placeholder="زيوت، شاي وبن..."></label><datalist id="cl"></datalist>
+<div class="g"><label>سعر القطعة (ج)<input id="f_price" type="number" step="0.01" min="0"></label><label>السعر قبل الخصم (اختياري)<input id="f_old" type="number" step="0.01" min="0"></label></div>
+<div class="g"><label>اسم القطعة<input id="f_piece" placeholder="علبة / زجاجة"></label><label>اسم العبوة الكبيرة<input id="f_pack" placeholder="كرتونة / رابطة"></label><label>عدد القطع فيها<input id="f_n" type="number" min="0"></label><label>سعر العبوة الكبيرة (اختياري)<input id="f_pp" type="number" step="0.01" min="0"></label></div>
+<small>لو المنتج بالقطعة بس سيب خانات العبوة فاضية. لو سعر العبوة فاضي بيتحسب = سعر القطعة × العدد.</small>
+<label>شارة<select id="f_tag"><option value="">بدون</option><option>عرض سعر</option><option>عرض عشانك</option></select></label>
+<label>الصورة<input id="f_img" type="file" accept="image/*"></label><img id="pv" alt="">
+<div class="r"><label class="ck"><input type="checkbox" id="f_out"> خلصان من المخزن</label><label class="ck"><input type="checkbox" id="f_best"> يظهر في الأكثر مبيعاً</label><label class="ck"><input type="checkbox" id="f_active" checked> ظاهر للزبائن</label></div>
+<div class="bar"><button id="psave">حفظ</button><button class="gh" onclick="$('pf').hidden=true">إلغاء</button><button class="rd" id="pdel" hidden>حذف</button></div>
+</div>
+<div id="pl"></div>
+</section>
+
+<section id="t-settings" hidden>
+<div class="card"><b>بيانات المحل</b>
+<label>اسم المحل<input id="s_n"></label><label>العنوان<input id="s_a"></label>
+<div class="g"><label>رقم التواصل<input id="s_p" inputmode="tel"></label><label>المواعيد<input id="s_h"></label></div>
+<div class="g"><label>إنستا باي<input id="s_ip"></label><label>فودافون كاش<input id="s_vc"></label></div></div>
+<div class="card"><b>مناطق التوصيل وأسعارها</b><div id="ar" style="display:flex;flex-direction:column;gap:8px"></div><button class="gh" onclick="addA()">+ منطقة</button></div>
+<button id="ssave">حفظ الإعدادات</button>
+</section>
+</main>
+</div>
+
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import{getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import{getFirestore,collection,doc,getDoc,setDoc,addDoc,updateDoc,deleteDoc,onSnapshot,query,orderBy,limit,serverTimestamp}from"https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+import{cfg}from"./config.js";
+
+const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
+const $=i=>document.getElementById(i),F=n=>$('f_'+n);
+const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ST={new:'جديد',prep:'بيتجهز',out:'في الطريق',done:'اتسلم',cancel:'ملغي'};
+let O=[],P=[],fl='all',editId=null,img='',started=false,firstO=true,sLoaded=false;
+window.$=$;window.AR=[];
+const DEF={n:'سوبر ماركت أبو السعود',a:'قلوصنا غرب البلد، شارع أبو السعود',p:'01143680295',h:'يومياً من 8 صباحاً إلى 10 مساءً',ip:'01143680295',vc:'01004211974',areas:[{n:'قلوصنا',fee:15,on:true}]};
+const DEMO=[['زيت عباد الشمس 1 لتر','زيوت',80,85,'زجاجة','كرتونة',12,'عرض سعر',1],['زيت خليط 700 مل','زيوت',55,0,'زجاجة','كرتونة',12,'',0],
+['شاي أسود 250 جم','شاي وبن',65,70,'علبة','كرتونة',24,'عرض سعر',1],['بن محوج 250 جم','شاي وبن',72,0,'كيس','كرتونة',12,'',0],
+['سكر أبيض 1 كجم','سكر ودقيق وأرز',32,0,'كيس','رابطة',10,'',1],['دقيق 1 كجم','سكر ودقيق وأرز',24,0,'كيس','رابطة',10,'',0],['أرز مصري 1 كجم','سكر ودقيق وأرز',42,0,'كيس','رابطة',10,'',0],
+['مكرونة 400 جم','مكرونة',15,0,'كيس','كرتونة',20,'',1],['عصير مانجو 235 مل','عصائر',9,0,'علبة','كرتونة',27,'عرض عشانك',0],['بسكويت شوكو','بسكوت',5,0,'قطعة','كرتونة',48,'',0],
+['سائل غسيل أطباق 1 لتر','منظفات',45,0,'زجاجة','كرتونة',6,'',0],['مسحوق غسيل 1 كجم','منظفات',60,0,'كيس','كرتونة',12,'',0]];
+window.seed=async()=>{if(!confirm('تضيف 12 منتج تجريبي؟ تقدر تمسحهم بعدين بزرار "مسح التجريبي".'))return;
+ try{for(const d of DEMO)await addDoc(collection(db,'products'),{name:d[0],cat:d[1],price:d[2],oldPrice:d[3],pieceName:d[4],packName:d[5],packN:d[6],packPrice:0,tag:d[7],best:!!d[8],img:'',out:false,active:true,demo:true,updatedAt:serverTimestamp()});alert('اتضافوا ✅')}catch(e){alert('مقدرتش أضيف: '+e.message)}};
+window.unseed=async()=>{const x=P.filter(p=>p.demo);if(!x.length){alert('مفيش منتجات تجريبية');return}
+ if(confirm('تمسح '+x.length+' منتج تجريبي؟'))try{for(const p of x)await deleteDoc(doc(db,'products',p.id))}catch(e){alert(e.message)}};
+
+
+$('lf').onsubmit=async e=>{e.preventDefault();$('lm').textContent='';try{await signInWithEmailAndPassword(auth,$('em').value,$('pw').value)}catch(x){$('lm').textContent='الإيميل أو كلمة السر غلط'}};
+window.out=()=>signOut(auth);
+onAuthStateChanged(auth,async u=>{
+ $('login').hidden=!!u;$('noadm').hidden=true;$('app').hidden=true;
+ if(!u)return;
+ let ok=false;try{ok=(await getDoc(doc(db,'admins',u.uid))).exists()}catch(e){}
+ if(!ok){$('noadm').hidden=false;$('uid').textContent=u.uid;return}
+ $('app').hidden=false;start()});
+
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+ ['orders','products','settings'].forEach(t=>$('t-'+t).hidden=t!==b.dataset.t)});
+
+const beep=()=>{try{const c=new AudioContext(),o=c.createOscillator();o.connect(c.destination);o.frequency.value=880;o.start();setTimeout(()=>{o.stop();c.close()},400)}catch(e){}};
+
+function start(){if(started)return;started=true;
+ onSnapshot(query(collection(db,'orders'),orderBy('createdAt','desc'),limit(100)),s=>{
+  if(!firstO&&s.docChanges().some(c=>c.type==='added'))beep();firstO=false;
+  O=s.docs.map(d=>({id:d.id,...d.data()}));dO()});
+ onSnapshot(collection(db,'products'),s=>{P=s.docs.map(d=>({id:d.id,...d.data()}));dP();dO()});
+ onSnapshot(doc(db,'settings','shop'),s=>{if(sLoaded)return;sLoaded=true;if(!s.exists())setDoc(doc(db,'settings','shop'),DEF).catch(()=>{});fillS(s.exists()?s.data():DEF)})}
+
+// ===== الطلبات =====
+window.fo=k=>{fl=k;dO()};
+window.setSt=(id,v)=>updateDoc(doc(db,'orders',id),{status:v});
+function chk(o){const w=[],it=o.items||[];
+ const sum=it.reduce((s,i)=>s+(+i.qty||0)*(+i.price||0),0);
+ if(Math.abs(sum+(+o.fee||0)-(+o.total||0))>0.01)w.push('الإجمالي مش مطابق لمجموع الأصناف');
+ const a=(window.AR||[]).find(x=>x.n===(o.customer||{}).area);
+ if(a&&(+a.fee)!==(+o.fee))w.push('رسوم التوصيل مختلفة عن المسجلة للمنطقة');
+ if(P.length)it.forEach(i=>{const p=P.find(x=>x.id===i.pid);
+  if(!p){w.push('صنف مش موجود دلوقتي: '+i.name);return}
+  const pk=p.packN>0?(p.packPrice>0?+p.packPrice:Math.round(p.price*p.packN*100)/100):null;
+  if(![+p.price,pk].some(v=>v!==null&&Math.abs(v-(+i.price))<0.01))w.push('سعر '+i.name+' ('+i.price+' ج) مختلف عن السعر الحالي');});
+ return w.length?'<div class="err">⚠️ '+w.map(x=>h(x)).join(' · ')+'<br><small>راجع الطلب قبل التجهيز (ممكن السعر يكون اتغير بعد الطلب)</small></div>':''}
+function dO(){
+ const n=O.filter(o=>o.status==='new').length;$('nn').textContent=n;$('nn').hidden=!n;
+ $('of').innerHTML=['all',...Object.keys(ST)].map(k=>`<button class="${fl===k?'':'gh'}" onclick="fo('${k}')">${k==='all'?'الكل':ST[k]}</button>`).join('');
+ const l=O.filter(o=>fl==='all'||o.status===fl);
+ $('ol').innerHTML=l.length?l.map(o=>{const c=o.customer||{},t=o.createdAt?.toDate?.().toLocaleString('ar-EG')||'';
+ return `<div class="card o s-${h(o.status)}"><div class="r"><b>طلب #${h(o.id.slice(-5))}</b><small>${h(t)}</small></div>
+<div>👤 ${h(c.name)} · <a href="tel:${h(c.phone)}">${h(c.phone)}</a> · <a target="_blank" rel="noopener" href="https://wa.me/2${h(c.phone)}">واتساب</a></div>
+<div>📍 ${h(c.area)} — ${h(c.address)}</div>${c.note?`<div>📝 ${h(c.note)}</div>`:''}
+<div>${(o.items||[]).map(i=>`${h(i.qty)}× ${h(i.name)} <small>(${h(i.unit)})</small> = ${(i.qty*i.price).toFixed(2)} ج`).join('<br>')}</div>
+<div>توصيل: ${h(o.fee)} ج · <b>الإجمالي: ${h(o.total)} ج</b></div>${chk(o)}
+<div>💳 ${h(o.payName||o.pay)}${o.ref?` · رقم العملية: <b>${h(o.ref)}</b>`:''}</div>
+<select onchange="setSt('${o.id}',this.value)">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${o.status===k?'selected':''}>${v}</option>`).join('')}</select></div>`}).join(''):'<p><small>مفيش طلبات هنا</small></p>'}
+
+// ===== المنتجات =====
+$('ps').oninput=()=>dP();
+window.tg=(id,k,v)=>updateDoc(doc(db,'products',id),{[k]:v,updatedAt:serverTimestamp()});
+function dP(){const q=$('ps').value.trim().toLowerCase();
+ $('cl').innerHTML=[...new Set(P.map(p=>p.cat).filter(Boolean))].map(c=>`<option value="${h(c)}">`).join('');
+ $('pl').innerHTML=P.filter(p=>!q||((p.name||'')+(p.cat||'')).toLowerCase().includes(q))
+ .sort((a,b)=>(a.cat||'').localeCompare(b.cat||'','ar')||(a.name||'').localeCompare(b.name||'','ar'))
+ .map(p=>`<div class="card pi"><img ${p.img?`src="${h(p.img)}"`:''} alt=""><div class="t"><b>${h(p.name)}</b><br><small>${h(p.cat)} · ${h(p.price)} ج${p.packN?` · ${h(p.packName)} (${h(p.packN)})`:''}</small></div>
+<label class="ck"><input type="checkbox" ${p.out?'checked':''} onchange="tg('${p.id}','out',this.checked)"> خلصان</label>
+<label class="ck"><input type="checkbox" ${p.active!==false?'checked':''} onchange="tg('${p.id}','active',this.checked)"> ظاهر</label>
+<button class="gh" onclick="ep('${p.id}')">تعديل</button></div>`).join('')||'<p><small>مفيش منتجات لسه. دوس "+ منتج".</small></p>'}
+window.np=()=>{editId=null;img='';['name','cat','price','old','piece','pack','n','pp'].forEach(k=>F(k).value='');F('best').checked=false;F('tag').value='';F('img').value='';F('out').checked=false;F('active').checked=true;$('pv').removeAttribute('src');$('pdel').hidden=true;$('pf').hidden=false;F('name').focus()};
+window.ep=id=>{const p=P.find(x=>x.id===id);if(!p)return;np();editId=id;img=p.img||'';
+ F('name').value=p.name||'';F('cat').value=p.cat||'';F('price').value=p.price||'';F('old').value=p.oldPrice||'';F('piece').value=p.pieceName||'';F('pack').value=p.packName||'';F('n').value=p.packN||'';F('pp').value=p.packPrice||'';F('best').checked=!!p.best;F('tag').value=p.tag||'';F('out').checked=!!p.out;F('active').checked=p.active!==false;
+ if(img)$('pv').src=img;$('pdel').hidden=false;window.scrollTo(0,0)};
+function rs(file){return new Promise(r=>{const i=new Image();i.onload=()=>{const m=480,k=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.72))};i.src=URL.createObjectURL(file)})}
+F('img').onchange=async e=>{const f=e.target.files[0];if(f){img=await rs(f);$('pv').src=img}};
+$('psave').onclick=async()=>{
+ const name=F('name').value.trim(),price=+F('price').value,n=+F('n').value||0;
+ if(!name||!(price>0)){alert('اكتب اسم المنتج وسعر القطعة');return}
+ if(n&&!F('pack').value.trim()){alert('اكتب اسم العبوة الكبيرة (مثلاً كرتونة)');return}
+ const d={name,cat:F('cat').value.trim(),price,oldPrice:+F('old').value||0,pieceName:F('piece').value.trim(),packName:F('pack').value.trim(),packN:n,packPrice:+F('pp').value||0,best:F('best').checked,tag:F('tag').value,img,out:F('out').checked,active:F('active').checked,updatedAt:serverTimestamp()};
+ try{editId?await setDoc(doc(db,'products',editId),d,{merge:true}):await addDoc(collection(db,'products'),d);$('pf').hidden=true}catch(e){alert('مقدرتش أحفظ: '+e.message)}};
+$('pdel').onclick=async()=>{if(editId&&confirm('تمسح المنتج ده نهائياً؟')){await deleteDoc(doc(db,'products',editId));$('pf').hidden=true}};
+
+// ===== الإعدادات والتوصيل =====
+const SF=['n','a','p','h','ip','vc'];
+function dA(){$('ar').innerHTML=window.AR.map((a,i)=>`<div class="ar"><input value="${h(a.n)}" placeholder="اسم المنطقة" oninput="AR[${i}].n=this.value"><input type="number" min="0" value="${h(a.fee)}" oninput="AR[${i}].fee=+this.value"><label class="ck"><input type="checkbox" ${a.on?'checked':''} onchange="AR[${i}].on=this.checked"> شغالة</label><button class="rd" onclick="AR.splice(${i},1);dA()">🗑</button></div>`).join('')}
+window.dA=dA;window.addA=()=>{window.AR.push({n:'',fee:15,on:true});dA()};
+function fillS(d){SF.forEach(k=>$('s_'+k).value=d[k]||'');window.AR.length=0;(d.areas||[]).forEach(a=>window.AR.push(a));dA();dO()}
+$('ssave').onclick=async()=>{const d={};SF.forEach(k=>d[k]=$('s_'+k).value.trim());
+ d.areas=window.AR.filter(a=>a.n.trim()).map(a=>({n:a.n.trim(),fee:+a.fee||0,on:!!a.on}));
+ try{await setDoc(doc(db,'settings','shop'),d);alert('اتحفظ ✅')}catch(e){alert('مقدرتش أحفظ: '+e.message)}};
+</script>
+</body>
+</html>
