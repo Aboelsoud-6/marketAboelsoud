@@ -50,6 +50,7 @@ section{padding:18px 16px 0}
 .cats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .cat{background:var(--card);border-radius:16px;padding:10px 4px;text-align:center;font-size:13px;font-weight:700;cursor:pointer}
 .cat div{font-size:40px;height:62px;display:grid;place-items:center}
+.cat.ph{position:relative;padding:0;aspect-ratio:1/1;overflow:hidden}.cat.ph img{width:100%;height:100%;object-fit:cover;display:block}.cat.ph span{position:absolute;left:0;right:0;bottom:0;padding:18px 4px 6px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.68));font-size:13px}
 .cat.more{color:var(--brand);display:flex;flex-direction:column;justify-content:center;align-items:center}
 .cat.more div{height:auto;font-size:34px;font-weight:400}
 .promo{margin:18px 16px 0;border-radius:20px;padding:18px 20px;color:#fff;display:flex;justify-content:space-between;align-items:center;min-height:130px}
@@ -215,7 +216,7 @@ function render(){
  var c=0;for(var k in cart)c+=cart[k];cnt.textContent=c;mcnt.textContent=c;
 }
 function total(){var s=0;P.forEach(function(p){s+=(cart[p.id]||0)*p.pr});return s.toFixed(2)}
-function chg(id,d){cart[id]=Math.max(0,(cart[id]||0)+d);if(!cart[id])delete cart[id];render()}
+function chg(id,d){var p=prodOf(id);if(d>0&&p&&p.stock!=null){var K=pk(p),per=function(k){return +k>10000&&K?K.n:1},used=0;for(var k in cart)if(prodOf(+k)===p)used+=cart[k]*per(k);if(used+per(id)>p.stock){t('المتاح من '+p.n+' '+p.stock+' قطعة بس');return}}cart[id]=Math.max(0,(cart[id]||0)+d);if(!cart[id])delete cart[id];render()}
 var tm;function t(m,ms){toast.textContent=m;toast.classList.add('on');clearTimeout(tm);tm=setTimeout(function(){toast.classList.remove('on')},ms||1800)}
 var C=[];
 cats.innerHTML=C.map(function(c){return '<div class="cat" onclick="openCat(\''+c[1]+'\')"><div>'+c[0]+'</div>'+c[1]+'</div>'}).join('')+'<div class="cat more" onclick="nav(\'cats\')"><div>+</div>عرض الكل</div>';
@@ -297,6 +298,7 @@ function setPay(id){payM=id;drawPay()}
 function drawPay(){pays.innerHTML=PAYS.map(function(p){return '<button class="pay'+(payM===p[0]?' on':'')+'" onclick="setPay(\''+p[0]+'\')"><span>'+p[1]+'</span><div>'+p[2]+'<small>'+p[3]+'</small></div></button>'}).join('');
  payinfo.innerHTML=payM==='cod'?'':'<div class="info">حوّل <b>'+total()+' ج</b> على '+(payM==='insta'?'عنوان إنستا باي':'رقم فودافون كاش')+' الخاص بالمحل: <b>01xxxxxxxxx</b><br>وبعدها اكتب رقم العملية تحت.</div><label>رقم العملية<input id="fref" inputmode="numeric"></label>'}
 function orderErr(e){var c=(e&&e.code)||'';
+ if(c==='out-of-stock')return 'المتاح من '+e.item+' '+e.left+' قطعة بس، عدّل الكمية وجرب تاني';
  if(c==='auth/operation-not-allowed'||c==='auth/admin-restricted-operation')return 'الدخول المجهول مش مفعّل في Firebase (Authentication ثم Sign-in method ثم Anonymous)';
  if(c==='timeout')return 'الاتصال بطيء أو تسجيل الدخول لسه ما خلصش، جرب تاني';
  if(c==='permission-denied')return 'القواعد (Rules) رفضت الطلب، راجع قواعد Firebase';
@@ -307,7 +309,7 @@ async function placeOrder(){var n=fname.value.trim(),ph=fphone.value.trim(),ad=f
  if(!ad){t('اكتب عنوان التوصيل');return}
  if(!area()){t('مفيش مناطق توصيل متاحة دلوقتي');return}
  var r=document.getElementById('fref');if(payM!=='cod'&&!r.value.trim()){t('اكتب رقم عملية التحويل');return}
- var items=Object.keys(cart).map(Number).map(function(k){var p=prodOf(k),u=k>10000?'c':'p',kk=pk(p);return{pid:p.doc,name:p.n,unit:kk?(u==='c'?kk.pack+' ('+kk.n+' '+kk.pc+')':kk.pc):(p.u||'قطعة'),qty:cart[k],price:unitPrice(p,u)}});
+ var items=Object.keys(cart).map(Number).map(function(k){var p=prodOf(k),u=k>10000?'c':'p',kk=pk(p);return{pid:p.doc,name:p.n,unit:kk?(u==='c'?kk.pack+' ('+kk.n+' '+kk.pc+')':kk.pc):(p.u||'قطعة'),qty:cart[k],pcs:cart[k]*(u==='c'&&kk?kk.n:1),price:unitPrice(p,u)}});
  var pn=PAYS.filter(function(x){return x[0]===payM})[0][2],b=document.querySelector('#cosum .go');b.disabled=true;
  var id;try{id=await sendOrder({customer:{name:n,phone:ph,address:ad,area:area().n,note:fnote.value.trim()},items:items,fee:fee(),total:+grand(),pay:payM,payName:pn,ref:r?r.value.trim():'',status:'new'})}catch(e){console.error(e);b.disabled=false;t(orderErr(e),5000);return}
  var tot=grand();cart={};view('done');back.hidden=true;ttl.hidden=true;sch.style.display='';clearOn();
@@ -347,8 +349,8 @@ function HB(){var b=P.filter(function(p){return p.best});return(b.length?b:P).sl
 function drawOfl(){var o=P.filter(function(p){return p.tag||p.old>0});ofl.innerHTML=o.length?'<div class="list" style="padding:0">'+o.map(li).join('')+'</div>':'<div class="empty"><span>🔥</span>مفيش عروض دلوقتي</div>'}
 var CL=[];
 function drawCats(){var m={};CL=[];P.forEach(function(p){if(!m[p.c]){m[p.c]={n:p.c,i:p.img||''};CL.push(m[p.c])}else if(!m[p.c].i&&p.img)m[p.c].i=p.img});
- var CA=window.CATS||[];CL.forEach(function(c){var k=CA.findIndex(function(x){return x.n===c.n});c._k=k<0?999:k;if(k>=0&&CA[k].e)c.e=CA[k].e});CL.sort(function(a,b){return a._k-b._k});
- var t=function(c,i){return '<div class="cat" onclick="openCat(CL['+i+'].n)"><div>'+(c.e?esc(c.e):c.i?'<img src="'+esc(c.i)+'" alt="" style="max-width:100%;max-height:100%;object-fit:contain">':'🛒')+'</div>'+esc(c.n)+'</div>'};
+ var CA=window.CATS||[];CL.forEach(function(c){var k=CA.findIndex(function(x){return x.n===c.n});c._k=k<0?999:k;if(k>=0&&CA[k].e)c.e=CA[k].e;if(k>=0&&CA[k].i){c.i=CA[k].i;c.ci=1}});CL.sort(function(a,b){return a._k-b._k});
+ var t=function(c,i){if(c.ci&&c.i)return '<div class="cat ph" onclick="openCat(CL['+i+'].n)"><img src="'+esc(c.i)+'" alt=""><span>'+esc(c.n)+'</span></div>';return '<div class="cat" onclick="openCat(CL['+i+'].n)"><div>'+(c.e?esc(c.e):c.i?'<img src="'+esc(c.i)+'" alt="" style="max-width:100%;max-height:100%;object-fit:contain">':'🛒')+'</div>'+esc(c.n)+'</div>'};
  allcats.innerHTML=CL.map(t).join('');
  cats.innerHTML=CL.slice(0,8).map(t).join('')+(CL.length>8?'<div class="cat more" onclick="nav(\'cats\')"><div>+</div>عرض الكل</div>':'')}
 function emptyMsg(m){var h='<div class="empty" style="grid-column:1/-1;padding:24px 8px"><span>📦</span>'+m+'</div>';cats.innerHTML=h;allcats.innerHTML=h}
@@ -359,7 +361,7 @@ render();
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import{getAuth,signInAnonymously,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-import{getFirestore,collection,doc,onSnapshot,query,where,addDoc,serverTimestamp,getDoc,setDoc,updateDoc,increment}from"https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import{getFirestore,collection,doc,onSnapshot,query,where,addDoc,serverTimestamp,getDoc,setDoc,updateDoc,increment,runTransaction}from"https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 import{cfg}from"./config.js";
 const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
 let uid=null;const NUM={};let nx=1;
@@ -379,7 +381,7 @@ const ready=new Promise(res=>onAuthStateChanged(auth,u=>{if(!u)return;uid=u.uid;
 signInAnonymously(auth).catch(e=>{console.error('auth',e);window.authErr=e.code||'auth'});
 onSnapshot(collection(db,'products'),s=>{
  window.P=s.docs.map(d=>{const x=d.data();if(!(d.id in NUM))NUM[d.id]=nx++;
-  return{id:NUM[d.id],doc:d.id,n:x.name||'',c:x.cat||'أخرى',pr:+x.price||0,old:+x.oldPrice||0,packName:x.packName||'',packN:+x.packN||0,packPrice:+x.packPrice||0,pcn:x.pieceName||'',u:x.pieceName||'قطعة',img:x.img||'',tag:x.tag||'',out:!!x.out,best:!!x.best,active:x.active!==false,bg:'#e8eef0',e:'🛒'}}).filter(p=>p.active&&p.n&&p.pr>0).sort((a,b)=>a.c.localeCompare(b.c,'ar')||a.n.localeCompare(b.n,'ar'));
+  return{id:NUM[d.id],doc:d.id,n:x.name||'',c:x.cat||'أخرى',pr:+x.price||0,old:+x.oldPrice||0,packName:x.packName||'',packN:+x.packN||0,packPrice:+x.packPrice||0,pcn:x.pieceName||'',u:x.pieceName||'قطعة',img:x.img||'',tag:x.tag||'',stock:(x.stock==null||x.stock==='')?null:Math.max(0,Math.round(+x.stock)||0),out:!!x.out||(x.stock!=null&&x.stock!==''&&+x.stock<=0),best:!!x.best,active:x.active!==false,bg:'#e8eef0',e:'🛒'}}).filter(p=>p.active&&p.n&&p.pr>0).sort((a,b)=>a.c.localeCompare(b.c,'ar')||a.n.localeCompare(b.n,'ar'));
  for(const k in cart)if(!prodOf(+k))delete cart[k];
  syncHome()},e=>{console.error('products',e);emptyMsg('مش قادر أحمّل المنتجات ('+(e.code||'خطأ')+'). اتأكد من نشر القواعد (Rules) في Firebase.')});
 onSnapshot(doc(db,'settings','shop'),s=>{if(!s.exists())return;const d=s.data();
@@ -388,7 +390,14 @@ onSnapshot(doc(db,'settings','shop'),s=>{if(!s.exists())return;const d=s.data();
  if(d.p)SHOP.w=d.p.replace(/^0/,'2');
  if(Array.isArray(d.areas))window.AREAS=d.areas.map(a=>({n:a.n,fee:+a.fee||0,on:a.on?1:0}));
  if(!document.getElementById('v-shop').hidden)drawShop()});
-window.sendOrder=async o=>{await Promise.race([ready,new Promise((_,rej)=>{const i=setInterval(()=>{if(window.authErr){clearInterval(i);rej(Object.assign(new Error('auth'),{code:window.authErr}))}},200);setTimeout(()=>{clearInterval(i);rej(Object.assign(new Error('timeout'),{code:'timeout'}))},12000)})]);const id=(await addDoc(collection(db,'orders'),{...o,uid,createdAt:serverTimestamp()})).id;updateDoc(doc(db,'visitors',uid),{name:o.customer.name,phone:o.customer.phone}).catch(()=>{});return id};
+window.sendOrder=async o=>{await Promise.race([ready,new Promise((_,rej)=>{const i=setInterval(()=>{if(window.authErr){clearInterval(i);rej(Object.assign(new Error('auth'),{code:window.authErr}))}},200);setTimeout(()=>{clearInterval(i);rej(Object.assign(new Error('timeout'),{code:'timeout'}))},12000)})]);const need={};(o.items||[]).forEach(i=>{if(i.pid)need[i.pid]=(need[i.pid]||0)+(+i.pcs||+i.qty||0)});
+const oref=doc(collection(db,'orders'));
+await runTransaction(db,async tx=>{const rd=[];for(const pid of Object.keys(need)){const rf=doc(db,'products',pid);rd.push([rf,await tx.get(rf),pid])}
+ for(const [rf,sn,pid] of rd){const st=sn.exists()?sn.data().stock:null;if(typeof st!=='number')continue;
+  if(st<need[pid])throw Object.assign(new Error('stock'),{code:'out-of-stock',item:((o.items.find(i=>i.pid===pid)||{}).name)||'',left:st});
+  tx.update(rf,{stock:st-need[pid]})}
+ tx.set(oref,{...o,uid,createdAt:serverTimestamp()})});
+const id=oref.id;updateDoc(doc(db,'visitors',uid),{name:o.customer.name,phone:o.customer.phone}).catch(()=>{});return id};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
