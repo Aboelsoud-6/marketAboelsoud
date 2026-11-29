@@ -45,7 +45,7 @@ label.ck{flex-direction:row;align-items:center;gap:6px;white-space:nowrap}label.
 <div id="app" hidden>
 <header><b>🛒 أبو السعود — لوحة التحكم</b><button onclick="out()">خروج</button></header>
 <div class="alr" id="alr"><span id="als">🔕 التنبيهات مقفولة (اضغط عشان يرن لما ييجي طلب)</span><button id="alb" onclick="enAl()">فعّل التنبيهات</button></div>
-<nav><button class="on" data-t="orders">الطلبات <i id="nn" hidden></i></button><button data-t="products">المنتجات</button><button data-t="settings">الإعدادات والتوصيل</button></nav>
+<nav><button class="on" data-t="orders">الطلبات <i id="nn" hidden></i></button><button data-t="products">المنتجات</button><button data-t="cats">الأقسام</button><button data-t="rep">الزبائن والتقارير</button><button data-t="vis">الداخلين على التطبيق</button><button data-t="settings">الإعدادات والتوصيل</button></nav>
 <main>
 <section id="t-orders"><div class="chips" id="of"></div><div id="ol"></div></section>
 
@@ -74,6 +74,9 @@ label.ck{flex-direction:row;align-items:center;gap:6px;white-space:nowrap}label.
 <div class="card"><b>مناطق التوصيل وأسعارها</b><div id="ar" style="display:flex;flex-direction:column;gap:8px"></div><button class="gh" onclick="addA()">+ منطقة</button></div>
 <button id="ssave">حفظ الإعدادات</button>
 </section>
+<section id="t-cats" hidden><div class="card"><b>أقسام التطبيق</b><small>القسم بيظهر للزبون لما يكون فيه منتجات. الإيموجي بيظهر كأيقونة، والأسهم بترتّب الأقسام. اسم القسم المحفوظ مبيتغيّرش (علشان المنتجات).</small><div id="ct" style="display:flex;flex-direction:column;gap:8px"></div><button class="gh" onclick="addC()">+ قسم</button></div><button id="csave">حفظ الأقسام</button></section>
+<section id="t-rep" hidden><div id="rs" class="g"></div><div class="card"><b>الأكتر مبيعاً</b><div id="rt"></div></div><div class="card"><b>الزبائن (اضغط على الزبون لتفاصيل طلباته)</b><div id="rc"></div></div></section>
+<section id="t-vis" hidden><div id="vs" class="g"></div><div class="card"><b>الداخلين على التطبيق</b><div id="vl"></div></div></section>
 </main>
 </div>
 
@@ -125,8 +128,31 @@ onAuthStateChanged(auth,async u=>{
 
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
- ['orders','products','settings'].forEach(t=>$('t-'+t).hidden=t!==b.dataset.t)});
+ ['orders','products','cats','rep','vis','settings'].forEach(t=>$('t-'+t).hidden=t!==b.dataset.t)});
 
+// ===== الأقسام =====
+window.CT=[];
+const dC=()=>{$('ct').innerHTML=CT.map((c,i)=>`<div style="display:flex;gap:6px"><input value="${h(c.e||'')}" style="max-width:56px;text-align:center" placeholder="🛒" oninput="CT[${i}].e=this.value"><input value="${h(c.n)}" placeholder="اسم القسم" ${c.k?'readonly':''} oninput="CT[${i}].n=this.value"><button class="gh" onclick="mvC(${i},-1)">↑</button><button class="gh" onclick="mvC(${i},1)">↓</button><button class="gh" onclick="CT.splice(${i},1);dC()">✕</button></div>`).join('')||'<small>مفيش أقسام متسجلة، والأقسام اللي في المنتجات بتظهر برضه.</small>'};
+window.dC=dC;window.addC=()=>{CT.push({n:'',e:'🛒'});dC()};window.mvC=(i,d)=>{const j=i+d;if(j<0||j>=CT.length)return;[CT[i],CT[j]]=[CT[j],CT[i]];dC()};
+$('csave').onclick=async()=>{const cats=CT.filter(c=>c.n.trim()).map(c=>({n:c.n.trim(),e:(c.e||'').trim()}));try{await setDoc(doc(db,'settings','shop'),{cats},{merge:true});CT.splice(0,CT.length,...cats.map(c=>({...c,k:1})));dC();dP();alert('اتحفظ ✅')}catch(e){alert('مقدرتش أحفظ: '+e.message)}};
+// ===== التقارير والزبائن =====
+const SL={new:'جديد',prep:'بيتجهز',out:'في الطريق',done:'اتسلم',cancel:'ملغي'};
+const rdt=o=>o.createdAt&&o.createdAt.toDate?o.createdAt.toDate():new Date();
+const rfd=d=>d.toLocaleDateString('ar-EG')+' '+d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
+const rok=o=>o.status!=='cancel',rsum=l=>l.reduce((s,o)=>s+(+o.total||0),0);
+function dR(){const now=Date.now(),L=O.filter(rok),t0=new Date();t0.setHours(0,0,0,0);
+ const per=ms=>L.filter(o=>now-rdt(o)<ms);
+ $('rs').innerHTML=[['النهاردة',L.filter(o=>rdt(o)>=t0)],['آخر 7 أيام',per(7*864e5)],['آخر 30 يوم',per(30*864e5)]].map(([l,x])=>`<div class="card"><small>${l}</small><b style="font-size:20px">${rsum(x).toFixed(0)} ج</b><small>${x.length} طلب</small></div>`).join('');
+ const pm={};L.forEach(o=>(o.items||[]).forEach(i=>{pm[i.name]=(pm[i.name]||0)+(+i.qty||0)}));
+ $('rt').innerHTML=Object.entries(pm).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([n,q])=>`<div>${h(n)} — <b>${q}</b></div>`).join('')||'<small>مفيش بيانات لسه</small>';
+ const cm={};O.forEach(o=>{const c=o.customer||{},k=c.phone||o.uid;(cm[k]=cm[k]||{name:c.name,phone:c.phone,os:[]}).os.push(o)});
+ $('rc').innerHTML=Object.values(cm).map(c=>({...c,tot:rsum(c.os.filter(rok)),last:Math.max(...c.os.map(o=>+rdt(o)))})).sort((a,b)=>b.tot-a.tot).map(c=>`<details style="padding:8px 0;border-bottom:1px solid var(--line)"><summary><b>${h(c.name)}</b> · ${h(c.phone)} · ${c.os.length} طلب · <b>${c.tot.toFixed(0)} ج</b><br><small>آخر طلب ${rfd(new Date(c.last))}</small></summary><a href="https://wa.me/20${h(String(c.phone||'').replace(/^0/,''))}" target="_blank">واتساب</a>${c.os.map(o=>`<div><small>#${h(o.id.slice(-5))} · ${rfd(rdt(o))} · ${h(o.total)} ج · ${SL[o.status]||h(o.status)}</small></div>`).join('')}</details>`).join('')||'<small>مفيش زبائن لسه</small>'}
+// ===== الداخلين على التطبيق =====
+let V=[];
+function dV(){const t0=new Date();t0.setHours(0,0,0,0);const T=x=>x&&x.toDate?x.toDate():null;
+ const dev=u=>(/Android/.test(u)?'أندرويد':/iPhone|iPad/.test(u)?'آيفون':/Windows|Mac|Linux/.test(u)?'كمبيوتر':'جهاز غير معروف')+' · '+(/SamsungBrowser/.test(u)?'Samsung':/Edg/.test(u)?'Edge':/Firefox/.test(u)?'Firefox':/Chrome/.test(u)?'Chrome':/Safari/.test(u)?'Safari':'-');
+ $('vs').innerHTML=[['إجمالي الداخلين',V.length],['دخلوا النهاردة',V.filter(v=>{const l=T(v.last);return l&&l>=t0}).length],['مثبّتين التطبيق',V.filter(v=>v.installed).length],['عملوا طلبات',V.filter(v=>v.phone).length]].map(([l,n])=>`<div class="card"><small>${l}</small><b style="font-size:22px">${n}</b></div>`).join('');
+ $('vl').innerHTML=V.map(v=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${h(dev(v.ua||''))}</b>${v.installed?' ✅ مثبّت':''}${v.name?' · '+h(v.name)+' '+h(v.phone):''}<br><small>أول دخول ${rfd(T(v.first)||new Date())} · آخر دخول ${rfd(T(v.last)||new Date())} · ${h(v.visits||1)} زيارة</small></div>`).join('')||'<small>لسه مفيش بيانات، هتظهر لما الزبائن يفتحوا التطبيق بعد التحديث.</small>'}
 // ===== التنبيهات =====
 let AC=null,alOn=false,ringT=null,wl=null;const baseTitle=document.title;
 const tone=(f,t0,d)=>{const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,n+t0);g.gain.exponentialRampToValueAtTime(.5,n+t0+.02);g.gain.exponentialRampToValueAtTime(.0001,n+t0+d);o.connect(g);g.connect(AC.destination);o.start(n+t0);o.stop(n+t0+d+.05)};
@@ -150,10 +176,11 @@ window.enAl=async()=>{
 document.addEventListener('visibilitychange',async()=>{if(alOn&&document.visibilityState==='visible'&&'wakeLock' in navigator){try{wl=await navigator.wakeLock.request('screen')}catch(e){}}});
 
 function start(){if(started)return;started=true;
- onSnapshot(query(collection(db,'orders'),orderBy('createdAt','desc'),limit(100)),s=>{
+ onSnapshot(query(collection(db,'orders'),orderBy('createdAt','desc'),limit(300)),s=>{
   const added=!firstO&&s.docChanges().some(c=>c.type==='added');firstO=false;
-  O=s.docs.map(d=>({id:d.id,...d.data()}));dO();upd(added)});
+  O=s.docs.map(d=>({id:d.id,...d.data()}));dO();dR();upd(added)});
  onSnapshot(collection(db,'products'),s=>{P=s.docs.map(d=>({id:d.id,...d.data()}));dP();dO()});
+ onSnapshot(query(collection(db,'visitors'),orderBy('last','desc'),limit(300)),s=>{V=s.docs.map(d=>({id:d.id,...d.data()}));dV()},e=>{$('vl').textContent='مش قادر أقرا الداخلين ('+(e.code||'خطأ')+'). انشر القواعد الجديدة (visitors) في Firebase.'});
  onSnapshot(doc(db,'settings','shop'),s=>{if(sLoaded)return;sLoaded=true;if(!s.exists())setDoc(doc(db,'settings','shop'),DEF).catch(()=>{});fillS(s.exists()?s.data():DEF)})}
 
 // ===== الطلبات =====
@@ -186,7 +213,7 @@ function dO(){
 $('ps').oninput=()=>dP();
 window.tg=(id,k,v)=>updateDoc(doc(db,'products',id),{[k]:v,updatedAt:serverTimestamp()});
 function dP(){const q=$('ps').value.trim().toLowerCase();
- $('cl').innerHTML=[...new Set(P.map(p=>p.cat).filter(Boolean))].map(c=>`<option value="${h(c)}">`).join('');
+ $('cl').innerHTML=[...new Set([...CT.map(c=>c.n),...P.map(p=>p.cat)].filter(Boolean))].map(c=>`<option value="${h(c)}">`).join('');
  $('pl').innerHTML=P.filter(p=>!q||((p.name||'')+(p.cat||'')).toLowerCase().includes(q))
  .sort((a,b)=>(a.cat||'').localeCompare(b.cat||'','ar')||(a.name||'').localeCompare(b.name||'','ar'))
  .map(p=>`<div class="card pi"><img ${p.img?`src="${h(p.img)}"`:''} alt=""><div class="t"><b>${h(p.name)}</b><br><small>${h(p.cat)} · ${h(p.price)} ج${p.packN?` · ${h(p.packName)} (${h(p.packN)})`:''}</small></div>
@@ -211,10 +238,10 @@ $('pdel').onclick=async()=>{if(editId&&confirm('تمسح المنتج ده نه�
 const SF=['n','a','p','h','ip','vc'];
 function dA(){$('ar').innerHTML=window.AR.map((a,i)=>`<div class="ar"><input value="${h(a.n)}" placeholder="اسم المنطقة" oninput="AR[${i}].n=this.value"><input type="number" min="0" value="${h(a.fee)}" oninput="AR[${i}].fee=+this.value"><label class="ck"><input type="checkbox" ${a.on?'checked':''} onchange="AR[${i}].on=this.checked"> شغالة</label><button class="rd" onclick="AR.splice(${i},1);dA()">🗑</button></div>`).join('')}
 window.dA=dA;window.addA=()=>{window.AR.push({n:'',fee:15,on:true});dA()};
-function fillS(d){SF.forEach(k=>$('s_'+k).value=d[k]||'');window.AR.length=0;(d.areas||[]).forEach(a=>window.AR.push(a));dA();dO()}
+function fillS(d){CT.splice(0,CT.length,...(d.cats||[]).map(c=>({...c,k:1})));dC();SF.forEach(k=>$('s_'+k).value=d[k]||'');window.AR.length=0;(d.areas||[]).forEach(a=>window.AR.push(a));dA();dO()}
 $('ssave').onclick=async()=>{const d={};SF.forEach(k=>d[k]=$('s_'+k).value.trim());
  d.areas=window.AR.filter(a=>a.n.trim()).map(a=>({n:a.n.trim(),fee:+a.fee||0,on:!!a.on}));
- try{await setDoc(doc(db,'settings','shop'),d);alert('اتحفظ ✅')}catch(e){alert('مقدرتش أحفظ: '+e.message)}};
+ try{await setDoc(doc(db,'settings','shop'),d,{merge:true});alert('اتحفظ ✅')}catch(e){alert('مقدرتش أحفظ: '+e.message)}};
 </script>
 </body>
 </html>

@@ -347,7 +347,8 @@ function HB(){var b=P.filter(function(p){return p.best});return(b.length?b:P).sl
 function drawOfl(){var o=P.filter(function(p){return p.tag||p.old>0});ofl.innerHTML=o.length?'<div class="list" style="padding:0">'+o.map(li).join('')+'</div>':'<div class="empty"><span>🔥</span>مفيش عروض دلوقتي</div>'}
 var CL=[];
 function drawCats(){var m={};CL=[];P.forEach(function(p){if(!m[p.c]){m[p.c]={n:p.c,i:p.img||''};CL.push(m[p.c])}else if(!m[p.c].i&&p.img)m[p.c].i=p.img});
- var t=function(c,i){return '<div class="cat" onclick="openCat(CL['+i+'].n)"><div>'+(c.i?'<img src="'+esc(c.i)+'" alt="" style="max-width:100%;max-height:100%;object-fit:contain">':'🛒')+'</div>'+esc(c.n)+'</div>'};
+ var CA=window.CATS||[];CL.forEach(function(c){var k=CA.findIndex(function(x){return x.n===c.n});c._k=k<0?999:k;if(k>=0&&CA[k].e)c.e=CA[k].e});CL.sort(function(a,b){return a._k-b._k});
+ var t=function(c,i){return '<div class="cat" onclick="openCat(CL['+i+'].n)"><div>'+(c.e?esc(c.e):c.i?'<img src="'+esc(c.i)+'" alt="" style="max-width:100%;max-height:100%;object-fit:contain">':'🛒')+'</div>'+esc(c.n)+'</div>'};
  allcats.innerHTML=CL.map(t).join('');
  cats.innerHTML=CL.slice(0,8).map(t).join('')+(CL.length>8?'<div class="cat more" onclick="nav(\'cats\')"><div>+</div>عرض الكل</div>':'')}
 function emptyMsg(m){var h='<div class="empty" style="grid-column:1/-1;padding:24px 8px"><span>📦</span>'+m+'</div>';cats.innerHTML=h;allcats.innerHTML=h}
@@ -358,12 +359,17 @@ render();
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import{getAuth,signInAnonymously,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-import{getFirestore,collection,doc,onSnapshot,query,where,addDoc,serverTimestamp}from"https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import{getFirestore,collection,doc,onSnapshot,query,where,addDoc,serverTimestamp,getDoc,setDoc,updateDoc,increment}from"https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 import{cfg}from"./config.js";
 const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
 let uid=null;const NUM={};let nx=1;
 const ST={new:'جديد، في انتظار التأكيد',prep:'بيتجهز',out:'في الطريق',done:'اتسلم',cancel:'ملغي'};
-const ready=new Promise(res=>onAuthStateChanged(auth,u=>{if(!u)return;uid=u.uid;res();
+const rec=async u=>{try{if(sessionStorage.getItem('abuVs'))return;sessionStorage.setItem('abuVs','1');
+ const r=doc(db,'visitors',u.uid),sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,ua=navigator.userAgent.slice(0,180),g=await getDoc(r);
+ if(g.exists())await updateDoc(r,{last:serverTimestamp(),visits:increment(1),ua,...(sa?{installed:true}:{})});
+ else await setDoc(r,{first:serverTimestamp(),last:serverTimestamp(),visits:1,ua,installed:sa})}catch(e){console.warn('visit',e)}};
+addEventListener('appinstalled',()=>{if(uid)updateDoc(doc(db,'visitors',uid),{installed:true}).catch(()=>{})});
+const ready=new Promise(res=>onAuthStateChanged(auth,u=>{if(!u)return;uid=u.uid;res();rec(u);
  if(window.__uo)window.__uo();const prevSt={};let firstOr=true;
  const show=()=>{if(!document.getElementById('v-orders').hidden)drawOrders()};
  window.__uo=onSnapshot(query(collection(db,'orders'),where('uid','==',uid)),s=>{
@@ -377,11 +383,12 @@ onSnapshot(collection(db,'products'),s=>{
  for(const k in cart)if(!prodOf(+k))delete cart[k];
  syncHome()},e=>{console.error('products',e);emptyMsg('مش قادر أحمّل المنتجات ('+(e.code||'خطأ')+'). اتأكد من نشر القواعد (Rules) في Firebase.')});
 onSnapshot(doc(db,'settings','shop'),s=>{if(!s.exists())return;const d=s.data();
+ window.CATS=Array.isArray(d.cats)?d.cats:[];if(window.P&&P.length)drawCats();
  ['n','a','p','h','ip','vc'].forEach(k=>{if(d[k])SHOP[k]=d[k]});
  if(d.p)SHOP.w=d.p.replace(/^0/,'2');
  if(Array.isArray(d.areas))window.AREAS=d.areas.map(a=>({n:a.n,fee:+a.fee||0,on:a.on?1:0}));
  if(!document.getElementById('v-shop').hidden)drawShop()});
-window.sendOrder=async o=>{await Promise.race([ready,new Promise((_,rej)=>{const i=setInterval(()=>{if(window.authErr){clearInterval(i);rej(Object.assign(new Error('auth'),{code:window.authErr}))}},200);setTimeout(()=>{clearInterval(i);rej(Object.assign(new Error('timeout'),{code:'timeout'}))},12000)})]);return (await addDoc(collection(db,'orders'),{...o,uid,createdAt:serverTimestamp()})).id};
+window.sendOrder=async o=>{await Promise.race([ready,new Promise((_,rej)=>{const i=setInterval(()=>{if(window.authErr){clearInterval(i);rej(Object.assign(new Error('auth'),{code:window.authErr}))}},200);setTimeout(()=>{clearInterval(i);rej(Object.assign(new Error('timeout'),{code:'timeout'}))},12000)})]);const id=(await addDoc(collection(db,'orders'),{...o,uid,createdAt:serverTimestamp()})).id;updateDoc(doc(db,'visitors',uid),{name:o.customer.name,phone:o.customer.phone}).catch(()=>{});return id};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
