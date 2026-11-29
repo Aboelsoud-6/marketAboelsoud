@@ -72,11 +72,12 @@ label.ck{flex-direction:row;align-items:center;gap:6px;white-space:nowrap}label.
 <label>اسم المحل<input id="s_n"></label><label>العنوان<input id="s_a"></label>
 <div class="g"><label>رقم التواصل<input id="s_p" inputmode="tel"></label><label>المواعيد<input id="s_h"></label></div>
 <div class="g"><label>إنستا باي<input id="s_ip"></label><label>فودافون كاش<input id="s_vc"></label></div></div>
+<div class="card"><b>السوشيال ميديا (بتظهر في صفحة المزيد)</b><label>فيسبوك (رابط الصفحة)<input id="s_fb" placeholder="facebook.com/اسم-الصفحة"></label><label>إنستجرام<input id="s_ig" placeholder="instagram.com/اسم-الحساب"></label><label>تيك توك<input id="s_tt" placeholder="tiktok.com/@اسم-الحساب"></label><small>واتساب بيتاخد من رقم التواصل فوق.</small><label>اسم المبرمج (بيظهر آخر صفحة المزيد)<input id="s_dev" placeholder="اكتب اسمك هنا"></label></div>
 <div class="card"><b>مناطق التوصيل وأسعارها</b><div id="ar" style="display:flex;flex-direction:column;gap:8px"></div><button class="gh" onclick="addA()">+ منطقة</button></div>
 <button id="ssave">حفظ الإعدادات</button>
 </section>
 <section id="t-cats" hidden><div class="card"><b>أقسام التطبيق</b><small>القسم بيظهر للزبون لما يكون فيه منتجات. الإيموجي بيظهر كأيقونة، والأسهم بترتّب الأقسام. اسم القسم المحفوظ مبيتغيّرش (علشان المنتجات).</small><div id="ct" style="display:flex;flex-direction:column;gap:8px"></div><button class="gh" onclick="addC()">+ قسم</button></div><button id="csave">حفظ الأقسام</button></section>
-<section id="t-rep" hidden><div id="rs" class="g"></div><div class="card"><b>المخزون (الأقل أولاً)</b><div id="rk"></div></div><div class="card"><b>الأكتر مبيعاً</b><div id="rt"></div></div><div class="card"><b>الزبائن (اضغط على الزبون لتفاصيل طلباته)</b><div id="rc"></div></div></section>
+<section id="t-rep" hidden><div id="rs" class="g"></div><div class="card"><b>المخزون (الأقل أولاً)</b><div id="rk"></div></div><div class="card"><b>الأكتر مبيعاً</b><div id="rt"></div></div><div class="card"><b>الحسابات المسجلة <span id="cn"></span></b><div id="ca"></div></div><div class="card"><b>الزبائن (اضغط على الزبون لتفاصيل طلباته)</b><div id="rc"></div></div></section>
 <section id="t-vis" hidden><div id="vs" class="g"></div><div class="card"><b>الداخلين على التطبيق</b><div id="vl"></div></div></section>
 </main>
 </div>
@@ -152,7 +153,8 @@ function dR(){const now=Date.now(),L=O.filter(rok),t0=new Date();t0.setHours(0,0
  const cm={};O.forEach(o=>{const c=o.customer||{},k=c.phone||o.uid;(cm[k]=cm[k]||{name:c.name,phone:c.phone,os:[]}).os.push(o)});
  $('rc').innerHTML=Object.values(cm).map(c=>({...c,tot:rsum(c.os.filter(rok)),last:Math.max(...c.os.map(o=>+rdt(o)))})).sort((a,b)=>b.tot-a.tot).map(c=>`<details style="padding:8px 0;border-bottom:1px solid var(--line)"><summary><b>${h(c.name)}</b> · ${h(c.phone)} · ${c.os.length} طلب · <b>${c.tot.toFixed(0)} ج</b><br><small>آخر طلب ${rfd(new Date(c.last))}</small></summary><a href="https://wa.me/20${h(String(c.phone||'').replace(/^0/,''))}" target="_blank">واتساب</a>${c.os.map(o=>`<div><small>#${h(o.id.slice(-5))} · ${rfd(rdt(o))} · ${h(o.total)} ج · ${SL[o.status]||h(o.status)}</small></div>`).join('')}</details>`).join('')||'<small>مفيش زبائن لسه</small>'}
 // ===== الداخلين على التطبيق =====
-let V=[];
+let V=[],CU=[];
+function dCU(){$('cn').textContent='('+CU.length+')';$('ca').innerHTML=CU.map(c=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${h(c.name)}</b> · ${h(c.phone)} · <a href="https://wa.me/20${h(String(c.phone||'').replace(/^0/,''))}" target="_blank">واتساب</a><br><small>${h(c.area||'')} — ${h(c.address||'')}</small></div>`).join('')||'<small>مفيش حسابات لسه</small>'}
 function dV(){const t0=new Date();t0.setHours(0,0,0,0);const T=x=>x&&x.toDate?x.toDate():null;
  const dev=u=>(/Android/.test(u)?'أندرويد':/iPhone|iPad/.test(u)?'آيفون':/Windows|Mac|Linux/.test(u)?'كمبيوتر':'جهاز غير معروف')+' · '+(/SamsungBrowser/.test(u)?'Samsung':/Edg/.test(u)?'Edge':/Firefox/.test(u)?'Firefox':/Chrome/.test(u)?'Chrome':/Safari/.test(u)?'Safari':'-');
  $('vs').innerHTML=[['إجمالي الداخلين',V.length],['دخلوا النهاردة',V.filter(v=>{const l=T(v.last);return l&&l>=t0}).length],['مثبّتين التطبيق',V.filter(v=>v.installed).length],['عملوا طلبات',V.filter(v=>v.phone).length]].map(([l,n])=>`<div class="card"><small>${l}</small><b style="font-size:22px">${n}</b></div>`).join('');
@@ -184,6 +186,7 @@ function start(){if(started)return;started=true;
   const added=!firstO&&s.docChanges().some(c=>c.type==='added');firstO=false;
   O=s.docs.map(d=>({id:d.id,...d.data()}));dO();dR();upd(added)});
  onSnapshot(collection(db,'products'),s=>{P=s.docs.map(d=>({id:d.id,...d.data()}));dP();dO();dR()});
+ onSnapshot(collection(db,'customers'),s=>{CU=s.docs.map(d=>({id:d.id,...d.data()}));dCU()},e=>{$('ca').textContent='مش قادر أقرا الحسابات ('+(e.code||'خطأ')+'). انشر القواعد الجديدة (customers).'});
  onSnapshot(query(collection(db,'visitors'),orderBy('last','desc'),limit(300)),s=>{V=s.docs.map(d=>({id:d.id,...d.data()}));dV()},e=>{$('vl').textContent='مش قادر أقرا الداخلين ('+(e.code||'خطأ')+'). انشر القواعد الجديدة (visitors) في Firebase.'});
  onSnapshot(doc(db,'settings','shop'),s=>{if(sLoaded)return;sLoaded=true;if(!s.exists())setDoc(doc(db,'settings','shop'),DEF).catch(()=>{});fillS(s.exists()?s.data():DEF)})}
 
@@ -241,7 +244,7 @@ $('psave').onclick=async()=>{
 $('pdel').onclick=async()=>{if(editId&&confirm('تمسح المنتج ده نهائياً؟')){await deleteDoc(doc(db,'products',editId));$('pf').hidden=true}};
 
 // ===== الإعدادات والتوصيل =====
-const SF=['n','a','p','h','ip','vc'];
+const SF=['n','a','p','h','ip','vc','fb','ig','tt','dev'];
 function dA(){$('ar').innerHTML=window.AR.map((a,i)=>`<div class="ar"><input value="${h(a.n)}" placeholder="اسم المنطقة" oninput="AR[${i}].n=this.value"><input type="number" min="0" value="${h(a.fee)}" oninput="AR[${i}].fee=+this.value"><label class="ck"><input type="checkbox" ${a.on?'checked':''} onchange="AR[${i}].on=this.checked"> شغالة</label><button class="rd" onclick="AR.splice(${i},1);dA()">🗑</button></div>`).join('')}
 window.dA=dA;window.addA=()=>{window.AR.push({n:'',fee:15,on:true});dA()};
 function fillS(d){CT.splice(0,CT.length,...(d.cats||[]).map(c=>({...c,k:1})));dC();SF.forEach(k=>$('s_'+k).value=d[k]||'');window.AR.length=0;(d.areas||[]).forEach(a=>window.AR.push(a));dA();dO()}
