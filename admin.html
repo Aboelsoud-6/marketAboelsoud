@@ -92,7 +92,7 @@ import{getFirestore,collection,doc,getDoc,setDoc,addDoc,updateDoc,deleteDoc,onSn
 import{cfg}from"./config.js";
 
 window.__fbok=true;
-const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
+const app=initializeApp(cfg,'admin'),auth=getAuth(app),db=getFirestore(app);
 const $=i=>document.getElementById(i),F=n=>$('f_'+n);
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ST={new:'جديد',prep:'بيتجهز',out:'في الطريق',done:'اتسلم',cancel:'ملغي'};
