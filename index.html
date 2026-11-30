@@ -41,7 +41,7 @@ section{padding:18px 16px 0}
 .img{height:96px;border-radius:12px;display:grid;place-items:center;font-size:52px;margin-bottom:8px}
 .p h4{font-size:13px;font-weight:700;line-height:1.4;min-height:36px}
 .price{font-size:18px;font-weight:900;color:var(--brand);margin-top:4px}
-.price s{font-size:12px;color:var(--mute);font-weight:600;margin-inline-end:6px}
+.price s{display:block;font-size:13px;color:var(--mute);font-weight:600;margin:0 0 1px}
 .unit{font-size:11px;color:var(--mute);background:var(--chip);border-radius:8px;padding:2px 8px;align-self:flex-start;margin:4px 0 8px}
 .add{margin-top:auto;border:0;border-radius:12px;height:38px;font-family:inherit;font-weight:800;font-size:13px;cursor:pointer;background:var(--brand);color:#fff}
 .add.no{background:var(--sun);color:var(--sunink)}
@@ -210,7 +210,7 @@ function card(p){
  if(p.out)btn='<button class="add no" onclick="t(\'هنبلغك أول ما يتوفر\')">هنوفرها</button>';
  else if(q)btn='<div class="qty"><button onclick="chg('+p.id+',1)">+</button><b>'+q+'</b><button onclick="chg('+p.id+',-1)">−</button></div>';
  else btn='<button class="add" onclick="chg('+p.id+',1)">أضف للسلة</button>';
- return '<div class="p">'+(p.tag?'<span class="tag">'+esc(p.tag)+'</span>':'')+'<div class="img" style="background:'+p.bg+'">'+ico(p)+'</div><h4>'+esc(p.n)+'</h4><div class="price">'+(p.old?'<s>'+p.old+'</s>':'')+p.pr+' ج</div><div class="unit">'+p.u+'</div>'+btn+'</div>';
+ return '<div class="p">'+(p.tag?'<span class="tag">'+esc(p.tag)+'</span>':'')+'<div class="img" style="background:'+p.bg+'">'+ico(p)+'</div><h4>'+esc(p.n)+'</h4><div class="price">'+(p.old?'<s>'+p.old+' ج</s>':'')+p.pr+' ج</div><div class="unit">'+p.u+'</div>'+btn+'</div>';
 }
 function render(){
  offers.innerHTML=HO().map(card).join('');
@@ -255,7 +255,7 @@ function li(p){var q=cart[p.id]||0,a;
  if(p.out)a='<button class="plus no" onclick="t(\'هنبلغك أول ما يتوفر\')">+</button>';
  else if(q)a='<div class="qty"><button onclick="chg('+p.id+',1)">+</button><b>'+q+'</b><button onclick="chg('+p.id+',-1)">−</button></div>';
  else a='<button class="plus" onclick="chg('+p.id+',1)">+</button>';
- return '<div class="li">'+(p.tag?'<span class="tag">'+esc(typeof p.tag==='string'?p.tag:'عرض عشانك')+'</span>':'')+'<div class="img" style="background:'+p.bg+'">'+ico(p)+'</div><div class="inf"><h4>'+esc(p.n)+'</h4><div class="price">'+(p.old?'<s>'+p.old+'</s>':'')+p.pr+' ج</div><div class="unit">'+p.u+'</div><div class="act">'+a+'<button class="heart" aria-label="مفضلة" onclick="fav['+p.id+']=!fav['+p.id+'];render()">'+(fav[p.id]?'❤️':'🤍')+'</button></div></div></div>'}
+ return '<div class="li">'+(p.tag?'<span class="tag">'+esc(typeof p.tag==='string'?p.tag:'عرض عشانك')+'</span>':'')+'<div class="img" style="background:'+p.bg+'">'+ico(p)+'</div><div class="inf"><h4>'+esc(p.n)+'</h4><div class="price">'+(p.old?'<s>'+p.old+' ج</s>':'')+p.pr+' ج</div><div class="unit">'+p.u+'</div><div class="act">'+a+'<button class="heart" aria-label="مفضلة" onclick="fav['+p.id+']=!fav['+p.id+'];render()">'+(fav[p.id]?'❤️':'🤍')+'</button></div></div></div>'}
 function drawList(){var it=P.filter(function(p){return (p.c===cur||(cur&&cur.indexOf('q:')===0&&p.n.indexOf(cur.slice(2))>-1))&&(!bf||p.b===bf)});
  plist.innerHTML=it.length?it.map(li).join(''):'<div class="empty"><span>📦</span>لسه مفيش منتجات في القسم ده.<br>المنتجات بتتضاف من لوحة التحكم.</div>'}
 var us={};
@@ -274,8 +274,8 @@ function ctl(p,sm){var k=key(p),q=cart[k]||0;
  if(p.out)return '<button class="'+(sm?'plus no':'add no')+'" onclick="t(\'هنبلغك أول ما يتوفر\')">'+(sm?'+':'هنوفرها')+'</button>';
  if(q)return '<div class="qty"><button onclick="chg('+k+',1)" aria-label="زيادة">+</button><b>'+q+'</b><button onclick="chg('+k+',-1)" aria-label="'+(q===1?'حذف':'تقليل')+'">'+(q===1?'🗑':'−')+'</button></div>';
  return sm?'<button class="plus" onclick="chg('+k+',1)">+</button>':'<button class="add" onclick="chg('+k+',1)">أضف للسلة</button>'}
-function card(p){var o=oldOf(p);return '<div class="p">'+(p.tag?'<span class="tag">'+esc(p.tag)+'</span>':'')+'<div class="img" style="background:'+p.bg+'">'+ico(p)+'</div><h4>'+esc(p.n)+'</h4><div class="price">'+(o?'<s>'+o+'</s>':'')+priceOf(p)+' ج</div>'+seg(p)+ctl(p,0)+'</div>'}
-function li(p){var o=oldOf(p);return '<div class="li">'+(p.tag?'<span class="tag">'+esc(typeof p.tag==='string'?p.tag:'عرض عشانك')+'</span>':'')+'<div class="img" style="background:'+p.bg+'">'+ico(p)+'</div><div class="inf"><h4>'+esc(p.n)+'</h4><div class="price">'+(o?'<s>'+o+'</s>':'')+priceOf(p)+' ج</div>'+seg(p)+'<div class="act">'+ctl(p,1)+'<button class="heart" aria-label="مفضلة" onclick="fav['+p.id+']=!fav['+p.id+'];render()">'+(fav[p.id]?'❤️':'🤍')+'</button></div></div></div>'}
+function card(p){var o=oldOf(p);return '<div class="p">'+(p.tag?'<span class="tag">'+esc(p.tag)+'</span>':'')+'<div class="img" style="background:'+p.bg+'">'+ico(p)+'</div><h4>'+esc(p.n)+'</h4><div class="price">'+(o?'<s>'+o+' ج</s>':'')+priceOf(p)+' ج</div>'+seg(p)+ctl(p,0)+'</div>'}
+function li(p){var o=oldOf(p);return '<div class="li">'+(p.tag?'<span class="tag">'+esc(typeof p.tag==='string'?p.tag:'عرض عشانك')+'</span>':'')+'<div class="img" style="background:'+p.bg+'">'+ico(p)+'</div><div class="inf"><h4>'+esc(p.n)+'</h4><div class="price">'+(o?'<s>'+o+' ج</s>':'')+priceOf(p)+' ج</div>'+seg(p)+'<div class="act">'+ctl(p,1)+'<button class="heart" aria-label="مفضلة" onclick="fav['+p.id+']=!fav['+p.id+'];render()">'+(fav[p.id]?'❤️':'🤍')+'</button></div></div></div>'}
 function drawCart(){var ks=Object.keys(cart).map(Number);
  if(!ks.length){cartl.innerHTML='<div class="empty" style="padding-top:110px"><span>🛒</span>السلة فاضية<br><button class="btn" style="margin-top:14px" onclick="nav(\'home\')">ابدأ التسوق</button></div>';cartsum.innerHTML='';return}
  cartl.innerHTML=ks.map(function(k){var p=prodOf(k),u=k>10000?'c':'p',q=cart[k],pr=unitPrice(p,u),kk=pk(p),lab=kk?(u==='c'?kk.pack+' = '+kk.n+' '+kk.pc:'1 '+kk.pc):p.u;
