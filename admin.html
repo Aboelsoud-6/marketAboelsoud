@@ -39,7 +39,7 @@ label.ck{flex-direction:row;align-items:center;gap:6px;white-space:nowrap}label.
 </head>
 <body>
 <div id="login" class="box"><h2>🛒 لوحة تحكم أبو السعود</h2>
-<form id="lf"><input id="em" type="email" placeholder="الإيميل" required autocomplete="username"><input id="pw" type="password" placeholder="كلمة السر" required autocomplete="current-password"><button>دخول</button></form><p id="lm" class="err"></p></div>
+<form id="lf"><input id="em" type="email" placeholder="الإيميل" required autocomplete="username"><input id="pw" type="password" placeholder="كلمة السر" required autocomplete="current-password"><label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:6px 0"><input type="checkbox" id="rem" style="width:auto;height:auto"> خليني مسجّل دخول على الجهاز ده</label><button>دخول</button></form><p id="lm" class="err"></p></div>
 
 <div id="noadm" class="box" hidden><h2>الحساب ده مش مضاف كأدمن</h2><p>أضف المستند <b>admins</b> بالـ UID ده في Firestore (الخطوات في ملف README-AR.md):</p><code id="uid" style="word-break:break-all"></code><button class="gh" onclick="out()">خروج</button></div>
 
@@ -94,13 +94,14 @@ document.getElementById('lf').addEventListener('submit',function(e){
 </script>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-import{getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import{initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,browserSessionPersistence,setPersistence,signInWithEmailAndPassword,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import{getFirestore,collection,doc,getDoc,setDoc,addDoc,updateDoc,deleteDoc,onSnapshot,query,orderBy,limit,serverTimestamp,increment}from"https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
 import{cfg}from"./config.js";
 
 window.__fbok=true;
-const app=initializeApp(cfg,'admin'),auth=getAuth(app),db=getFirestore(app);
+const REM=(()=>{try{return localStorage.getItem('abuAdmRem')==='1'}catch(e){return false}})();
+const app=initializeApp(cfg,'admin'),auth=initializeAuth(app,{persistence:REM?[indexedDBLocalPersistence,browserLocalPersistence]:browserSessionPersistence}),db=getFirestore(app);
 const $=i=>document.getElementById(i),F=n=>$('f_'+n);
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ST={new:'جديد',prep:'بيتجهز',out:'في الطريق',done:'اتسلم',cancel:'ملغي'};
@@ -120,9 +121,11 @@ window.unseed=async()=>{const x=P.filter(p=>p.demo);if(!x.length){alert('مفي�
 
 const LERR={'auth/invalid-credential':'الإيميل أو كلمة السر غلط','auth/wrong-password':'الإيميل أو كلمة السر غلط','auth/user-not-found':'الإيميل ده مش مسجل في Firebase','auth/invalid-email':'صيغة الإيميل غلط','auth/operation-not-allowed':'تسجيل الدخول بالإيميل مش مفعّل في Firebase (Authentication ثم Sign-in method ثم Email/Password)','auth/network-request-failed':'مفيش اتصال بالنت','auth/too-many-requests':'محاولات كتير، استنى شوية وجرب تاني','auth/unauthorized-domain':'الدومين مش مضاف في Authorized domains','auth/invalid-api-key':'مفتاح apiKey غلط في config.js','auth/api-key-not-valid.-please-pass-a-valid-api-key.':'مفتاح apiKey غلط في config.js'};
 $('lf').onsubmit=async e=>{e.preventDefault();const m=$('lm');m.textContent='جاري الدخول...';
- try{await signInWithEmailAndPassword(auth,$('em').value.trim(),$('pw').value);m.textContent=''}
+ try{const rm=$('rem').checked;try{localStorage.setItem('abuAdmRem',rm?'1':'0')}catch(e){}if(rm)await setPersistence(auth,browserLocalPersistence);await signInWithEmailAndPassword(auth,$('em').value.trim(),$('pw').value);m.textContent=''}
  catch(x){const c=x.code||'';m.textContent=LERR[c]||('خطأ: '+(c||x.message))}};
 window.out=()=>signOut(auth);
+let lastAct=Date.now();['click','keydown','touchstart','mousemove'].forEach(e=>addEventListener(e,()=>{lastAct=Date.now()},{passive:true}));
+setInterval(()=>{if(!alOn&&!REM&&auth.currentUser&&Date.now()-lastAct>36e5)signOut(auth)},6e4);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 onAuthStateChanged(auth,async u=>{
  $('login').hidden=!!u;$('noadm').hidden=true;$('app').hidden=true;
