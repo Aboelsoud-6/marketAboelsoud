@@ -61,6 +61,7 @@ label.ck{flex-direction:row;align-items:center;gap:6px;white-space:nowrap}label.
 <small>لو المنتج بالقطعة بس سيب خانات العبوة فاضية. لو سعر العبوة فاضي بيتحسب = سعر القطعة × العدد.</small>
 <label>شارة<select id="f_tag"><option value="">بدون</option><option>عرض سعر</option><option>عرض عشانك</option></select></label>
 <label>الصورة<input id="f_img" type="file" accept="image/*"></label><img id="pv" alt="">
+<label>وصف المنتج (بيظهر للزبون لما يدوس على الصورة)<textarea id="f_desc" rows="3" maxlength="600" placeholder="مثلاً: زيت عباد الشمس نقي 100%، عبوة 1 لتر، مناسب للقلي والطبخ"></textarea></label>
 <label>المخزون بالقطعة (سيبه فاضي لو مش عايز تتابعه)<input id="f_stock" type="number" min="0" inputmode="numeric"></label>
 <div class="r"><label class="ck"><input type="checkbox" id="f_out"> خلصان من المخزن</label><label class="ck"><input type="checkbox" id="f_best"> يظهر في الأكثر مبيعاً</label><label class="ck"><input type="checkbox" id="f_active" checked> ظاهر للزبائن</label></div>
 <div class="bar"><button id="psave">حفظ</button><button class="gh" onclick="$('pf').hidden=true">إلغاء</button><button class="rd" id="pdel" hidden>حذف</button></div>
@@ -232,9 +233,9 @@ function dP(){const q=$('ps').value.trim().toLowerCase();
 <label class="ck"><input type="checkbox" ${p.out?'checked':''} onchange="tg('${p.id}','out',this.checked)"> خلصان</label>
 <label class="ck"><input type="checkbox" ${p.active!==false?'checked':''} onchange="tg('${p.id}','active',this.checked)"> ظاهر</label>
 <button class="gh" onclick="ep('${p.id}')">تعديل</button></div>`).join('')||'<p><small>مفيش منتجات لسه. دوس "+ منتج".</small></p>'}
-window.np=()=>{editId=null;img='';['name','cat','price','old','piece','pack','n','pp','stock'].forEach(k=>F(k).value='');F('best').checked=false;F('tag').value='';F('img').value='';F('out').checked=false;F('active').checked=true;$('pv').removeAttribute('src');$('pdel').hidden=true;$('pf').hidden=false;F('name').focus()};
+window.np=()=>{editId=null;img='';['name','cat','price','old','piece','pack','n','pp','stock','desc'].forEach(k=>F(k).value='');F('best').checked=false;F('tag').value='';F('img').value='';F('out').checked=false;F('active').checked=true;$('pv').removeAttribute('src');$('pdel').hidden=true;$('pf').hidden=false;F('name').focus()};
 window.ep=id=>{const p=P.find(x=>x.id===id);if(!p)return;np();editId=id;img=p.img||'';
- F('name').value=p.name||'';F('cat').value=p.cat||'';F('price').value=p.price||'';F('old').value=p.oldPrice||'';F('piece').value=p.pieceName||'';F('pack').value=p.packName||'';F('n').value=p.packN||'';F('pp').value=p.packPrice||'';F('best').checked=!!p.best;F('tag').value=p.tag||'';F('out').checked=!!p.out;F('active').checked=p.active!==false;F('stock').value=p.stock==null?'':p.stock;stockInit=F('stock').value;
+ F('name').value=p.name||'';F('cat').value=p.cat||'';F('price').value=p.price||'';F('old').value=p.oldPrice||'';F('piece').value=p.pieceName||'';F('pack').value=p.packName||'';F('n').value=p.packN||'';F('pp').value=p.packPrice||'';F('best').checked=!!p.best;F('tag').value=p.tag||'';F('out').checked=!!p.out;F('active').checked=p.active!==false;F('desc').value=p.desc||'';F('stock').value=p.stock==null?'':p.stock;stockInit=F('stock').value;
  if(img)$('pv').src=img;$('pdel').hidden=false;window.scrollTo(0,0)};
 function rs(file){return new Promise(r=>{const i=new Image();i.onload=()=>{const m=480,k=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.72))};i.src=URL.createObjectURL(file)})}
 F('img').onchange=async e=>{const f=e.target.files[0];if(f){img=await rs(f);$('pv').src=img}};
@@ -242,7 +243,7 @@ $('psave').onclick=async()=>{
  const name=F('name').value.trim(),price=+F('price').value,n=+F('n').value||0;
  if(!name||!(price>0)){alert('اكتب اسم المنتج وسعر القطعة');return}
  if(n&&!F('pack').value.trim()){alert('اكتب اسم العبوة الكبيرة (مثلاً كرتونة)');return}
- const d={name,cat:F('cat').value.trim(),price,oldPrice:+F('old').value||0,pieceName:F('piece').value.trim(),packName:F('pack').value.trim(),packN:n,packPrice:+F('pp').value||0,best:F('best').checked,tag:F('tag').value,img,out:F('out').checked,active:F('active').checked,updatedAt:serverTimestamp()};
+ const d={name,cat:F('cat').value.trim(),price,oldPrice:+F('old').value||0,pieceName:F('piece').value.trim(),packName:F('pack').value.trim(),packN:n,packPrice:+F('pp').value||0,best:F('best').checked,tag:F('tag').value,img,out:F('out').checked,active:F('active').checked,desc:F('desc').value.trim().slice(0,600),updatedAt:serverTimestamp()};
  const sv=F('stock').value.trim();if(!editId||sv!==stockInit)d.stock=sv===''?null:Math.max(0,Math.round(+sv)||0);
  try{editId?await setDoc(doc(db,'products',editId),d,{merge:true}):await addDoc(collection(db,'products'),d);$('pf').hidden=true}catch(e){alert('مقدرتش أحفظ: '+e.message)}};
 $('pdel').onclick=async()=>{if(editId&&confirm('تمسح المنتج ده نهائياً؟')){await deleteDoc(doc(db,'products',editId));$('pf').hidden=true}};
