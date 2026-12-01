@@ -437,9 +437,10 @@ if(LANG==='en')startEN();
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import{getAuth,signInAnonymously,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,EmailAuthProvider,linkWithCredential,signOut}from"https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-import{getFirestore,collection,doc,onSnapshot,query,where,addDoc,serverTimestamp,getDoc,setDoc,updateDoc,increment,runTransaction}from"https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import{getFirestore,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,onSnapshot,query,where,addDoc,serverTimestamp,getDoc,setDoc,updateDoc,increment,runTransaction}from"https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 import{cfg}from"./config.js";
-const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
+const app=initializeApp(cfg),auth=getAuth(app);
+let db;try{db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){console.warn('cache',e);db=getFirestore(app)}
 let uid=null;const NUM={};let nx=1;
 const ST={new:'جديد، في انتظار التأكيد',prep:'بيتجهز',out:'في الطريق',done:'اتسلم',cancel:'ملغي'};
 const rec=async u=>{try{if(sessionStorage.getItem('abuVs'+u.uid))return;sessionStorage.setItem('abuVs'+u.uid,'1');
