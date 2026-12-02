@@ -46,6 +46,7 @@ label.ck{flex-direction:row;align-items:center;gap:6px;white-space:nowrap}label.
 
 <div id="app" hidden>
 <header><b>🛒 أبو السعود — لوحة التحكم</b><button onclick="out()">خروج</button></header>
+<div id="vb" hidden style="padding:8px 16px;background:#fff3cd;color:#8a4b00;text-align:center;font-weight:700">🔄 في نسخة جديدة من اللوحة. <button class="gh" onclick="location.reload()">حدّث دلوقتي</button></div>
 <div class="alr" id="alr"><span id="als">🔕 التنبيهات مقفولة (اضغط عشان يرن لما ييجي طلب)</span><button id="alb" onclick="enAl()">فعّل التنبيهات</button></div>
 <nav><button class="on" data-t="orders">الطلبات <i id="nn" hidden></i></button><button data-t="products">المنتجات</button><button data-t="cats">الأقسام</button><button data-t="rep">الزبائن والتقارير</button><button data-t="vis">الداخلين على التطبيق</button><button data-t="settings">الإعدادات والتوصيل</button></nav>
 <main>
@@ -83,7 +84,7 @@ label.ck{flex-direction:row;align-items:center;gap:6px;white-space:nowrap}label.
 <div class="card"><b>مناطق التوصيل وأسعارها</b><div id="ar" style="display:flex;flex-direction:column;gap:8px"></div><button class="gh" onclick="addA()">+ منطقة</button></div>
 <button id="ssave">حفظ الإعدادات</button>
 </section>
-<section id="t-cats" hidden><div class="card"><b>أقسام التطبيق</b><small>القسم بيظهر للزبون لما يكون فيه منتجات. الإيموجي بيظهر كأيقونة، والأسهم بترتّب الأقسام. اسم القسم المحفوظ مبيتغيّرش (علشان المنتجات).</small><div id="ct" style="display:flex;flex-direction:column;gap:8px"></div><button class="gh" onclick="addC()">+ قسم</button></div><button id="csave">حفظ الأقسام</button></section>
+<section id="t-cats" hidden><div class="card"><b>أقسام التطبيق</b><small>القسم بيظهر للزبون لما يكون فيه منتجات. الإيموجي بيظهر كأيقونة، والأسهم بترتّب الأقسام. اسم القسم المحفوظ مبيتغيّرش (علشان المنتجات).</small><div id="ct" style="display:flex;flex-direction:column;gap:8px"></div><div id="cwarn" hidden class="err" style="margin:6px 0">⚠️ الأقسام اتعدّلت من جهاز أو تاب تاني. دوس "تحميل أحدث نسخة" قبل ما تحفظ.</div><div class="wam"><button class="gh" onclick="addC()">+ قسم</button><button class="gh" onclick="rlCats()">🔄 تحميل أحدث نسخة</button><button class="gh" onclick="rsCats()">↩️ استرجاع آخر نسخة احتياطية</button></div></div><button id="csave">حفظ الأقسام</button></section>
 <section id="t-rep" hidden><div id="rs" class="g"></div><div class="card"><b>المخزون (الأقل أولاً)</b><div id="rk"></div></div><div class="card"><b>الأكتر مبيعاً</b><div id="rt"></div></div><div class="card"><b>الحسابات المسجلة <span id="cn"></span></b><div id="ca"></div></div><div class="card"><b>الزبائن (اضغط على الزبون لتفاصيل طلباته)</b><div id="rc"></div></div></section>
 <section id="t-vis" hidden><div id="vs" class="g"></div><div class="card"><b>الداخلين على التطبيق</b><div id="vl"></div></div></section>
 </main>
@@ -104,12 +105,13 @@ import{getFirestore,collection,doc,getDoc,setDoc,addDoc,updateDoc,deleteDoc,onSn
 import{cfg}from"./config.js";
 
 window.__fbok=true;
+const AV=9;
 const REM=(()=>{try{return localStorage.getItem('abuAdmRem')==='1'}catch(e){return false}})();
 const app=initializeApp(cfg,'admin'),auth=initializeAuth(app,{persistence:REM?[indexedDBLocalPersistence,browserLocalPersistence]:browserSessionPersistence}),db=getFirestore(app);
 const $=i=>document.getElementById(i),F=n=>$('f_'+n);
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ST={new:'جديد',prep:'بيتجهز',out:'في الطريق',done:'اتسلم',cancel:'ملغي'};
-let stockInit='',O=[],P=[],fl='all',editId=null,img='',started=false,firstO=true,sLoaded=false;
+let baseCats='',catsDirty=false,stale=false,stockInit='',O=[],P=[],fl='all',editId=null,img='',started=false,firstO=true,sLoaded=false;
 window.$=$;window.AR=[];
 const DEF={n:'سوبر ماركت أبو السعود',a:'قلوصنا غرب البلد، شارع أبو السعود',p:'01143680295',h:'يومياً من 8 صباحاً إلى 10 مساءً',ip:'01143680295',vc:'01004211974',areas:[{n:'قلوصنا',fee:15,on:true}]};
 const DEMO=[['زيت عباد الشمس 1 لتر','زيوت',80,85,'زجاجة','كرتونة',12,'عرض سعر',1],['زيت خليط 700 مل','زيوت',55,0,'زجاجة','كرتونة',12,'',0],
@@ -155,7 +157,26 @@ const sq=(file,s)=>new Promise(r=>{const i=new Image();i.onload=()=>{const c=doc
 window.cImg=async(i,el)=>{const f=el.files[0];if(f){CT[i].i=await sq(f,240);dC()}};
 const dC=()=>{$('ct').innerHTML=CT.map((c,i)=>`<div style="display:flex;flex-direction:column;gap:6px;padding-bottom:8px;border-bottom:1px solid var(--line)"><div style="display:flex;gap:6px;align-items:center"><label style="cursor:pointer;flex:none">${c.i?`<img src="${h(c.i)}" style="width:44px;height:44px;border-radius:10px;object-fit:cover;display:block">`:'<span style="display:grid;place-items:center;width:44px;height:44px;border-radius:10px;background:#e8eef0;font-size:20px">📷</span>'}<input type="file" accept="image/*" hidden onchange="cImg(${i},this)"></label>${c.i?`<button class="gh" onclick="CT[${i}].i='';dC()">🗑</button>`:''}<input value="${h(c.e||'')}" style="max-width:56px;text-align:center" placeholder="🛒" oninput="CT[${i}].e=this.value"><input value="${h(c.n)}" placeholder="اسم القسم" style="min-width:0;flex:1" ${c.k?'readonly':''} oninput="CT[${i}].n=this.value"><button class="gh" onclick="mvC(${i},-1)">↑</button><button class="gh" onclick="mvC(${i},1)">↓</button><button class="gh" onclick="CT.splice(${i},1);dC()">✕</button></div><input placeholder="الفئات جوه القسم (افصل بفاصلة، مثلاً: العبور، الوادي)" value="${h(c.s||'')}" oninput="CT[${i}].s=this.value"></div>`).join('')||'<small>مفيش أقسام متسجلة، والأقسام اللي في المنتجات بتظهر برضه.</small>'};
 window.dC=dC;window.addC=()=>{CT.push({n:'',e:'🛒'});dC()};window.mvC=(i,d)=>{const j=i+d;if(j<0||j>=CT.length)return;[CT[i],CT[j]]=[CT[j],CT[i]];dC()};
-$('csave').onclick=async()=>{const cats=CT.filter(c=>c.n.trim()).map(c=>({n:c.n.trim(),e:(c.e||'').trim(),i:c.i||'',subs:(c.s||'').split(/[,،]/).map(x=>x.trim()).filter(Boolean)}));if(JSON.stringify(cats).length>700000){alert('الصور كبيرة قوي، شيل بعضها');return}try{await setDoc(doc(db,'settings','shop'),{cats},{merge:true});CT.splice(0,CT.length,...cats.map(c=>({...c,k:1,s:(c.subs||[]).join('، ')})));dC();dP();alert('اتحفظ ✅')}catch(e){alert('مقدرتش أحفظ: '+e.message)}};
+const csig=c=>JSON.stringify((c||[]).map(x=>[x.n||'',x.e||'',x.i||'',(x.subs||[]).join('|')]));
+function loadCats(arr){CT.splice(0,CT.length,...(arr||[]).map(c=>({...c,k:1,s:(c.subs||[]).join('، ')})));baseCats=csig(arr);catsDirty=false;$('cwarn').hidden=true;dC();dP()}
+$('ct').addEventListener('input',()=>{catsDirty=true});$('ct').addEventListener('click',()=>{catsDirty=true});$('ct').addEventListener('change',()=>{catsDirty=true});
+const _addC=window.addC;window.addC=()=>{catsDirty=true;_addC()};
+window.rlCats=async()=>{try{const s=await getDoc(doc(db,'settings','shop'));loadCats(s.exists()?s.data().cats:[])}catch(e){alert('مقدرتش أحمّل: '+e.message)}};
+window.rsCats=async()=>{try{const b=await getDoc(doc(db,'settings','catsBackup'));if(!b.exists()||!(b.data().cats||[]).length){alert('مفيش نسخة احتياطية لسه');return}
+ if(!confirm('هرجّع آخر نسخة كانت محفوظة قبل آخر حفظ، وبعدها اضغط "حفظ الأقسام". نكمّل؟'))return;
+ CT.splice(0,CT.length,...b.data().cats.map(c=>({...c,k:1,s:(c.subs||[]).join('، ')})));catsDirty=true;dC();dP()}catch(e){alert('مقدرتش أسترجع: '+e.message)}};
+$('csave').onclick=async()=>{const cats=CT.filter(c=>c.n.trim()).map(c=>({n:c.n.trim(),e:(c.e||'').trim(),i:c.i||'',subs:(c.s||'').split(/[,،]/).map(x=>x.trim()).filter(Boolean)}));
+ if(JSON.stringify(cats).length>700000){alert('الصور كبيرة قوي، شيل بعضها');return}
+ try{const cur=await getDoc(doc(db,'settings','shop')),sv=cur.exists()?cur.data():{};
+  if(sv.av&&sv.av>AV){alert('نسخة اللوحة دي قديمة. حدّث الصفحة الأول.');return}
+  if(csig(sv.cats)!==baseCats){$('cwarn').hidden=false;alert('⚠️ الأقسام اتعدّلت من جهاز أو تاب تاني بعد ما فتحت الصفحة دي. مش هحفظ عشان متمسحش تعديلاتهم.\nدوس "تحميل أحدث نسخة" وبعدين كرّر تعديلاتك.');return}
+  if(!cats.length&&(sv.cats||[]).length&&!confirm('ده هيمسح كل الأقسام. متأكد؟'))return;
+  if((sv.cats||[]).length)await setDoc(doc(db,'settings','catsBackup'),{cats:sv.cats,at:serverTimestamp()});
+  const prev=baseCats;baseCats=csig(cats);
+  try{await setDoc(doc(db,'settings','shop'),{cats,av:AV},{merge:true})}catch(e){baseCats=prev;throw e}
+  loadCats(cats);alert('اتحفظ ✅')}catch(e){alert('مقدرتش أحفظ: '+e.message)}};
+const chkVer=async()=>{try{const t=await(await fetch(location.pathname,{cache:'no-store'})).text(),m=t.match(/const AV=(\d+)/);if(m&&+m[1]>AV)$('vb').hidden=false}catch(e){}};
+setTimeout(chkVer,30000);setInterval(chkVer,6e5);
 // ===== التقارير والزبائن =====
 const SL={new:'جديد',prep:'بيتجهز',out:'في الطريق',done:'اتسلم',cancel:'ملغي'};
 const rdt=o=>o.createdAt&&o.createdAt.toDate?o.createdAt.toDate():new Date();
@@ -207,7 +228,11 @@ function start(){if(started)return;started=true;
  onSnapshot(collection(db,'wallets'),s=>{WL={};s.docs.forEach(d=>WL[d.id]=d.data());dCU()},e=>console.warn('wallets',e));
  onSnapshot(collection(db,'customers'),s=>{CU=s.docs.map(d=>({id:d.id,...d.data()}));dCU()},e=>{$('ca').textContent='مش قادر أقرا الحسابات ('+(e.code||'خطأ')+'). انشر القواعد الجديدة (customers).'});
  onSnapshot(query(collection(db,'visitors'),orderBy('last','desc'),limit(300)),s=>{V=s.docs.map(d=>({id:d.id,...d.data()}));dV()},e=>{$('vl').textContent='مش قادر أقرا الداخلين ('+(e.code||'خطأ')+'). انشر القواعد الجديدة (visitors) في Firebase.'});
- onSnapshot(doc(db,'settings','shop'),s=>{if(sLoaded)return;sLoaded=true;if(!s.exists())setDoc(doc(db,'settings','shop'),DEF).catch(()=>{});fillS(s.exists()?s.data():DEF)})}
+ onSnapshot(doc(db,'settings','shop'),s=>{if(s.metadata&&s.metadata.hasPendingWrites)return;
+  if(!s.exists()){if(!sLoaded){sLoaded=true;setDoc(doc(db,'settings','shop'),DEF).catch(()=>{});fillS(DEF)}return}
+  const d=s.data();stale=!!(d.av&&d.av>AV);
+  if(!sLoaded){sLoaded=true;fillS(d);return}
+  if(csig(d.cats)!==baseCats){if(!catsDirty)loadCats(d.cats);else $('cwarn').hidden=false}})}
 
 // ===== الطلبات =====
 window.fo=k=>{fl=k;dO()};
@@ -281,10 +306,10 @@ $('pdel').onclick=async()=>{if(editId&&confirm('تمسح المنتج ده نه�
 const SF=['n','a','p','h','ip','vc','fb','ig','tt','dev','ann','pp','gifts','m_new','m_prep','m_out','m_done','m_cancel'];
 function dA(){$('ar').innerHTML=window.AR.map((a,i)=>`<div class="ar"><input value="${h(a.n)}" placeholder="اسم المنطقة" oninput="AR[${i}].n=this.value"><input type="number" min="0" value="${h(a.fee)}" oninput="AR[${i}].fee=+this.value"><label class="ck"><input type="checkbox" ${a.on?'checked':''} onchange="AR[${i}].on=this.checked"> شغالة</label><button class="rd" onclick="AR.splice(${i},1);dA()">🗑</button></div>`).join('')}
 window.dA=dA;window.addA=()=>{window.AR.push({n:'',fee:15,on:true});dA()};
-function fillS(d){CT.splice(0,CT.length,...(d.cats||[]).map(c=>({...c,k:1,s:(c.subs||[]).join('، ')})));dC();dP();SF.forEach(k=>$('s_'+k).value=d[k]||'');MK.forEach(k=>{if(!$('s_'+k).value)$('s_'+k).value=DEFT[k]});window.AR.length=0;(d.areas||[]).forEach(a=>window.AR.push(a));dA();dO()}
+function fillS(d){loadCats(d.cats);SF.forEach(k=>$('s_'+k).value=d[k]||'');MK.forEach(k=>{if(!$('s_'+k).value)$('s_'+k).value=DEFT[k]});window.AR.length=0;(d.areas||[]).forEach(a=>window.AR.push(a));dA();dO()}
 $('ssave').onclick=async()=>{const d={};SF.forEach(k=>d[k]=$('s_'+k).value.trim());
  d.areas=window.AR.filter(a=>a.n.trim()).map(a=>({n:a.n.trim(),fee:+a.fee||0,on:!!a.on}));
- try{await setDoc(doc(db,'settings','shop'),d,{merge:true});alert('اتحفظ ✅')}catch(e){alert('مقدرتش أحفظ: '+e.message)}};
+ if(stale){alert('نسخة اللوحة دي قديمة. حدّث الصفحة الأول عشان متمسحش إعدادات.');return}d.av=AV;try{await setDoc(doc(db,'settings','shop'),d,{merge:true});alert('اتحفظ ✅')}catch(e){alert('مقدرتش أحفظ: '+e.message)}};
 </script>
 </body>
 </html>
