@@ -249,7 +249,8 @@ var OF=[];
 ofl.innerHTML=OF.map(function(o){return '<div class="ob" style="background:linear-gradient(110deg,'+o.g+')" onclick="openOffer(\''+o.id+'\')"><div><h3>'+o.t+'</h3><p>'+o.s+'</p><button class="btn">اطلب دلوقتي</button></div><div class="art">'+o.a+'</div></div>'}).join('');
 function openOffer(id){var o=OF.filter(function(x){return x.id===id})[0];nav('offers');backTo='offers';cur='off:'+id;view('cat');back.hidden=false;ttl.hidden=false;ttl.textContent=o.t;sch.style.display='none';cbn.style.display='';cbn.style.background='linear-gradient(110deg,'+o.g+')';cbn.innerHTML='<div><h3>'+o.t+'<br><em>'+o.s+'</em></h3></div><div class="art">'+o.a+'</div>';chips.innerHTML='';drawList()}
 function drawFavs(){var it=P.filter(function(p){return fav[p.id]});favl.innerHTML=it.length?it.map(li).join(''):'<div class="empty" style="padding-top:130px"><span>⭐</span>لا يوجد منتجات مفضلة<br>دوس على القلب في أي منتج وهيظهر هنا.</div>'}
-var MI=[['🔔','الإشعارات'],['🧾','فواتيرك'],['📒','سجل المدفوعات'],['📍','عناويني'],['🎁','الهدايا والنقاط'],['🛒','السلة','c'],['👛','المحفظة','w'],['💬','الشكاوى والاقتراحات'],['🏪','فروعنا'],['🌐','اختر اللغة']];
+var MI=[['🔔','الإشعارات'],['🧾','فواتيرك'],['📒','سجل المدفوعات'],['📍','عناويني'],['🎁','الهدايا والنقاط'],['🛒','السلة','c'],['👛','المحفظة','w'],['💬','الشكاوى والاقتراحات'],['🏪','فروعنا'],['🔒','سياسة الخصوصية والشروط'],['🌐','اختر اللغة']];
+if(!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)&&navigator.standalone!==true)MI.push(['📲','ثبّت التطبيق']);
 mmenu.innerHTML=MI.map(function(m){return '<button class="mi" onclick="t(\''+m[1]+'\')"><span>'+m[0]+'</span>'+m[1]+(m[2]==='c'?'<b class="bg1" id="mcnt">0</b>':m[2]==='w'?'<b class="bg2" id="wbd">0 ج.م</b>':m[2]?'<b class="bg2">'+m[2]+'</b>':'')+'</button>'}).join('');
 
 var backTo='cats';
@@ -341,10 +342,19 @@ function drawOrders(){
   if(o.s==='cancel')bar='<div style="color:#c8342b;font-weight:800;margin-top:6px">❌ الطلب اتلغى</div>';
   else bar='<div style="display:flex;gap:4px;margin:8px 0 2px">'+OLAB.map(function(l,k){return '<div style="flex:1;text-align:center"><div style="height:6px;border-radius:3px;background:'+(k<=i?'#0d4a5a':'#d5dee0')+'"></div><div style="margin-top:4px;font-size:11px;font-weight:'+(k===i?'800':'500')+'">'+l+'</div></div>'}).join('')+'</div>';
   return '<div class="li" style="flex-direction:column;align-items:stretch;gap:4px;margin-bottom:12px"><b>طلب '+esc(o.id)+'</b><span class="unit" style="margin:0">'+esc(o.when)+'</span><span>'+esc(o.it)+'</span><span>الإجمالي: <b>'+esc(o.tot)+' ج</b> · '+esc(o.pay)+'</span>'+bar+'<span class="unit" style="margin:4px 0 0">'+esc(o.st)+'</span></div>'}).join('')}
-var ACT={'السلة':'openCart()','فواتيرك':'openOrders()','فروعنا':'openShop()','عناويني':'openAddr()','الشكاوى والاقتراحات':'openComplaint()','الإشعارات':"openPage('notif')",'سجل المدفوعات':"openPage('pay')",'الهدايا والنقاط':"openPage('gift')",'المحفظة':"openPage('wal')",'اختر اللغة':"openPage('lang')"};
+var ACT={'السلة':'openCart()','فواتيرك':'openOrders()','فروعنا':'openShop()','عناويني':'openAddr()','الشكاوى والاقتراحات':'openComplaint()','الإشعارات':"openPage('notif')",'سجل المدفوعات':"openPage('pay')",'الهدايا والنقاط':"openPage('gift')",'المحفظة':"openPage('wal')",'اختر اللغة':"openPage('lang')",'سياسة الخصوصية والشروط':"openPage('priv')",'ثبّت التطبيق':'installApp()'};
 function waNum(){return '20'+String(SHOP.p||'').replace(/\D/g,'').replace(/^0/,'')}
 function openAddr(){openAcc(ME?'edit':'login')}
 function openComplaint(){window.open('https://wa.me/'+SHOP.w+'?text='+encodeURIComponent('أهلاً، عندي شكوى / اقتراح: '),'_blank')}
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__bip=e});
+function installApp(){if(window.__bip){window.__bip.prompt();window.__bip.userChoice.then(function(){window.__bip=null});return}openPage('inst')}
+function instHtml(){var en=LANG==='en',I=/iPhone|iPad|iPod/.test(navigator.userAgent),st=function(a){return '<div class="li" style="margin-bottom:10px"><span style="font-size:22px">'+a[0]+'</span><div class="inf"><b>'+a[1]+'</b></div></div>'};
+ var ios=en?[['1️⃣','Open this page in Safari'],['2️⃣','Tap the Share button ⬆️'],['3️⃣','Choose "Add to Home Screen"']]:[['1️⃣','افتح الصفحة دي من متصفح Safari'],['2️⃣','دوس على زرار المشاركة ⬆️'],['3️⃣','اختار "إضافة إلى الشاشة الرئيسية"']];
+ var an=en?[['1️⃣','Tap the browser menu ⋮ (top corner)'],['2️⃣','Choose "Install app" or "Add to Home screen"'],['3️⃣','Confirm, and the app appears on your home screen']]:[['1️⃣','دوس على قايمة المتصفح ⋮ (فوق في الركن)'],['2️⃣','اختار "تثبيت التطبيق" أو "إضافة إلى الشاشة الرئيسية"'],['3️⃣','أكّد، وهيظهر التطبيق على شاشتك الرئيسية']];
+ return '<p class="unit" style="margin:0 0 12px">'+(en?'Install the store app on your phone to open it faster, like any app.':'ثبّت تطبيق المحل على موبايلك عشان تفتحه أسرع زي أي تطبيق.')+'</p>'+(I?ios:an).map(st).join('')}
+function privText(){if(SHOP.privacy)return SHOP.privacy;var n=SHOP.n||'',p=SHOP.p||'';
+ if(LANG==='en')return 'Privacy Policy & Terms\n\n1) Data we collect: your name, mobile number, delivery address, your orders, and basic device/browser info and visit counts.\n\n2) How we use it: to prepare and deliver your orders, contact you about them, and improve our service.\n\n3) Sharing: we do not sell your data. It is stored on Google Firebase services.\n\n4) Your data: you can ask us to correct or delete your account and data by contacting us.\n\n5) Orders & payment: prices and availability may change. An order is confirmed when we contact you. Payment is cash on delivery, InstaPay or Vodafone Cash. No card payments in the app.\n\n6) Delivery & cancellation: delivery follows the listed areas and fees. To cancel, contact us before the order is prepared.\n\n7) Contact: '+n+' - '+p;
+ return 'سياسة الخصوصية والشروط\n\n1) البيانات اللي بنجمعها: اسمك، رقم موبايلك، عنوان التوصيل، طلباتك، ومعلومات بسيطة عن الجهاز والمتصفح وعدد الزيارات.\n\n2) بنستخدمها في إيه: تجهيز وتوصيل طلباتك، والتواصل معاك بخصوصها، وتحسين خدمتنا.\n\n3) المشاركة: مبنبيعش بياناتك لأي حد. والبيانات متخزنة على خدمات Google Firebase.\n\n4) بياناتك: تقدر تطلب تعديل أو مسح حسابك وبياناتك بالتواصل معانا.\n\n5) الطلبات والدفع: الأسعار والتوفر ممكن تتغيّر، والطلب بيتأكد لما نتواصل معاك. الدفع كاش عند الاستلام أو إنستا باي أو فودافون كاش، ومفيش دفع بالكارت في التطبيق.\n\n6) التوصيل والإلغاء: التوصيل حسب المناطق ورسومها المكتوبة. ولو عايز تلغي كلمنا قبل ما الطلب يتجهز.\n\n7) للتواصل: '+n+' - '+p}
 var pdId=null;
 function openPD(id){pdId=id;drawPD();pd.classList.add('on')}
 function closePD(){pdId=null;pd.classList.remove('on')}
@@ -353,7 +363,7 @@ function drawPD(){var p=prodOf(pdId);if(!p){closePD();return}var o=oldOf(p),st=p
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closePD()});
 var LANG='ar';try{LANG=localStorage.getItem('abuLang')||'ar'}catch(e){}
 function setLang(l){try{localStorage.setItem('abuLang',l)}catch(e){}location.reload()}
-var PT={notif:'الإشعارات',pay:'سجل المدفوعات',gift:'الهدايا والنقاط',wal:'المحفظة',lang:'اختر اللغة'},curPg=null,WAL=null;
+var PT={notif:'الإشعارات',pay:'سجل المدفوعات',gift:'الهدايا والنقاط',wal:'المحفظة',lang:'اختر اللغة',priv:'سياسة الخصوصية والشروط',inst:'ثبّت التطبيق'},curPg=null,WAL=null;
 function openPage(k){nav('home');backTo='more';curPg=k;view('pg');back.hidden=false;ttl.hidden=false;ttl.textContent=PT[k];sch.style.display='none';clearOn();drawPage()}
 function refreshPg(){if(!document.getElementById('v-pg').hidden)drawPage()}
 function setWbd(){var e=document.getElementById('wbd');if(e)e.textContent=(+((WAL&&+WAL.bal)||0).toFixed(2))+' ج.م'}
@@ -371,6 +381,8 @@ function drawPage(){var k=curPg,h='';
   h+=T.map(function(x){var ok=q.a>=x.p;return '<div class="li" style="margin-bottom:10px"><span style="font-size:26px">'+(ok?'🎁':'🔒')+'</span><div class="inf"><b>'+esc(x.g)+'</b><span class="unit" style="margin:2px 0 0">'+x.p+' نقطة</span></div>'+(ok?'<a class="btn" href="https://wa.me/'+esc(SHOP.w)+'?text='+encodeURIComponent('أهلاً، عايز أستبدل ('+x.g+') بـ '+x.p+' نقطة. رقم حسابي: '+ME.phone)+'" target="_blank" rel="noopener">استبدل</a>':'')+'</div>'}).join('')||emptyP('🎁','المحل لسه مضافش هدايا')}}
  else if(k==='wal'){if(!ME)h=loginNeed();else{var b=(WAL&&+WAL.bal)||0;h='<div class="sum" style="margin:0 0 12px"><div style="display:block;text-align:center"><span>رصيد محفظتك</span><br><b style="font-size:34px">'+b.toFixed(2)+' ج</b></div></div>'+(WAL&&WAL.note?row('📝','آخر حركة',WAL.note):'')+'<p class="unit" style="margin:8px 0 14px">رصيد المحفظة بتديره الإدارة (شحن أو استرداد). لو عايز تشحن أو تستخدم رصيدك، كلم المحل.</p><a class="btn go wa" href="https://wa.me/'+esc(SHOP.w)+'?text='+encodeURIComponent('أهلاً، عايز أشحن أو أستخدم رصيد محفظتي. رقم حسابي: '+ME.phone)+'" target="_blank" rel="noopener">💬 كلم المحل</a>'}}
  else if(k==='lang'){h=[['ar','العربية','🇪🇬'],['en','English','🌐']].map(function(x){return '<div class="li" style="margin-bottom:10px;cursor:pointer" onclick="setLang(\''+x[0]+'\')"><span style="font-size:26px">'+x[2]+'</span><div class="inf"><b>'+x[1]+'</b></div>'+(LANG===x[0]?'<b>✓</b>':'')+'</div>'}).join('')+'<p class="unit" style="margin-top:8px">الإنجليزي بيترجم واجهة التطبيق. أسماء المنتجات والأقسام بتفضل زي ما المحل كاتبها.</p>'}
+ else if(k==='priv')h='<div class="pdd" style="padding:2px">'+esc(privText()).replace(/\n/g,'<br>')+'</div>';
+ else if(k==='inst')h=instHtml();
  pgc.innerHTML=h}
 mmenu.innerHTML=MI.map(function(m){return '<button class="mi" onclick="'+(ACT[m[1]]||'t(\''+m[1]+'\')')+'"><span>'+m[0]+'</span>'+m[1]+(m[2]==='c'?'<b class="bg1" id="mcnt">0</b>':m[2]==='w'?'<b class="bg2" id="wbd">0 ج.م</b>':m[2]?'<b class="bg2">'+m[2]+'</b>':'')+'</button>'}).join('');
 var AREAS=[{n:'قلوصنا',fee:15,on:1}];
@@ -433,7 +445,7 @@ var EN={"+ عرض الكل": "+ View all", "آخر حركة": "Last activity", "
 var ENR=[[/^طلب (#\w+)$/,"Order $1"],[/^أهلاً بيك يا (.+?) 👋$/,"Welcome, $1 👋"],[/^هنتواصل معاك على (\S+) لتأكيد الطلب\.$/,"We will contact you on $1 to confirm your order."],[/^باقي (\d+) نقطة على "(.+)"$/,"$1 points left for \"$2\""],[/^كل (\d+) ج من طلباتك المسلّمة = نقطة · اتكسب (\d+) واتستخدم (\d+)$/,"Every $1 EGP of delivered orders = 1 point · Earned $2, used $3"],[/^المتاح من (.+) (\d+) قطعة بس، عدّل الكمية وجرب تاني$/,"Only $2 of $1 available, adjust the quantity and try again"],[/^المتاح من (.+) (\d+) قطعة بس$/,"Only $2 of $1 available"],[/^مقدرتش أبعت الطلب(.*)، تأكد من النت وجرب تاني$/,"Could not send the order$1, check your connection and try again"]];
 var ENS=[["اتسلم", "Delivered"], ["في الطريق", "On the way"], ["ملغي", "Cancelled"], ["بيتجهز", "Preparing"], ["كاش عند الاستلام", "Cash on delivery"], ["إنستا باي", "InstaPay"], ["فودافون كاش", "Vodafone Cash"], ["رقم العملية:", "Ref no.:"], ["العنوان:", "Address:"], ["رقم الحساب:", "Account no.:"], ["تطوير وبرمجة:", "Developed by:"], ["رقم الطلب:", "Order no.:"], ["جديد، في انتظار التأكيد", "New, awaiting confirmation"],["محمد أبو السعود","Mohamed Abu Elsoud"]];
 EN['إغلاق']='Close';EN['خلصان دلوقتي']='Out of stock';EN['متوفر ✅']='In stock ✅';EN['مفيش وصف للمنتج ده لسه.']='No description for this product yet.';ENR.push([/^متبقي (\d+) قطعة بس$/,'Only $1 left']);
-EN['الكل']='All';EN['أخرى']='Other';
+EN['سياسة الخصوصية والشروط']='Privacy & terms';EN['ثبّت التطبيق']='Install the app';EN['الكل']='All';EN['أخرى']='Other';
 function trStr(v){var t=v.trim();if(!t)return v;var r=EN.hasOwnProperty(t)?EN[t]:undefined,i;
  if(r===undefined){for(i=0;i<ENR.length;i++){if(ENR[i][0].test(t)){r=t.replace(ENR[i][0],ENR[i][1]);break}}}
  if(r===undefined){r=t;ENS.forEach(function(p){r=r.split(p[0]).join(p[1])});r=r.replace(/(\d[\d.,]*)\s*ج\.م/g,'$1 EGP').replace(/(\d[\d.,]*)\s*ج توصيل/g,'$1 EGP delivery').replace(/(\d[\d.,]*)\s*ج(?![\u0600-\u06FF])/g,'$1 EGP').replace(/(\d+)\s*نقطة/g,'$1 pts')}
@@ -490,7 +502,7 @@ onSnapshot(collection(db,'products'),s=>{
 onSnapshot(doc(db,'settings','shop'),s=>{if(!s.exists())return;const d=s.data();
  window.CATS=Array.isArray(d.cats)?d.cats:[];if(window.P&&P.length)drawCats();
  ['n','a','p','h','ip','vc'].forEach(k=>{if(d[k])SHOP[k]=d[k]});SHOP.w=waNum();
- ['fb','ig','tt','ann','pp','gifts'].forEach(k=>{SHOP[k]=d[k]||''});if(d.dev)SHOP.dev=d.dev;['fb','ig','tt'].forEach(k=>{if(SHOP[k]&&!/^https?:\/\//.test(SHOP[k]))SHOP[k]='https://'+SHOP[k]});drawSoc();drawProf();refreshPg();
+ ['fb','ig','tt','ann','pp','gifts','privacy'].forEach(k=>{SHOP[k]=d[k]||''});if(d.dev)SHOP.dev=d.dev;['fb','ig','tt'].forEach(k=>{if(SHOP[k]&&!/^https?:\/\//.test(SHOP[k]))SHOP[k]='https://'+SHOP[k]});drawSoc();drawProf();refreshPg();
  if(Array.isArray(d.areas))window.AREAS=d.areas.map(a=>({n:a.n,fee:+a.fee||0,on:a.on?1:0}));
  if(!document.getElementById('v-shop').hidden)drawShop()});
 window.sendOrder=async o=>{await Promise.race([ready,new Promise((_,rej)=>{const i=setInterval(()=>{if(window.authErr){clearInterval(i);rej(Object.assign(new Error('auth'),{code:window.authErr}))}},200);setTimeout(()=>{clearInterval(i);rej(Object.assign(new Error('timeout'),{code:'timeout'}))},12000)})]);const need={};(o.items||[]).forEach(i=>{if(i.pid)need[i.pid]=(need[i.pid]||0)+(+i.pcs||+i.qty||0)});

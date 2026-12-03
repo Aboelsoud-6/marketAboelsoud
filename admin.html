@@ -10,7 +10,7 @@
 @media(prefers-color-scheme:dark){:root{--bg:#0e1a1d;--card:#16282c;--ink:#e9f1f2;--mute:#97aeb3;--brand:#2a8aa0;--line:#243b40}}
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
-.wam{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.wam button{padding:6px 10px;font-size:12px}
+.wam{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.wam button{padding:6px 10px;font-size:12px}.pi{flex-wrap:wrap}
 textarea{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;font-family:inherit;font-size:15px;background:var(--card);color:var(--ink);margin-top:6px}
 .alr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 16px;background:var(--card);border-bottom:1px solid var(--line);font-size:13px;color:var(--mute)}.alr.on{color:var(--brand)}.alr button{padding:6px 12px;font-size:13px;white-space:nowrap}
 body{font-family:Cairo,Tahoma,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
@@ -56,6 +56,7 @@ label.ck{flex-direction:row;align-items:center;gap:6px;white-space:nowrap}label.
 <div class="bar"><input id="ps" placeholder="ابحث باسم المنتج أو القسم"><button onclick="np()">+ منتج</button></div>
 <div class="bar"><button class="gh" onclick="seed()">+ منتجات تجريبية</button><button class="gh" onclick="unseed()">مسح التجريبي</button></div>
  <div class="bar"><button class="gh" onclick="cmpAll()">🗜️ تصغير صور المنتجات الحالية</button></div><small id="cmpst" style="display:block;margin:0 0 8px"></small>
+ <div class="bar"><button class="gh" onclick="impTpl()">⬇️ نموذج Excel</button><button class="gh" onclick="$('impf').click()">📥 استيراد منتجات</button><input id="impf" type="file" accept=".csv,.xlsx,.xls,.txt" hidden onchange="impFile(this)"></div>
 <div id="pf" class="card" hidden>
 <label>اسم المنتج<input id="f_name"></label>
 <label>القسم<input id="f_cat" list="cl" placeholder="زيوت، شاي وبن..."></label><datalist id="cl"></datalist>
@@ -81,6 +82,8 @@ label.ck{flex-direction:row;align-items:center;gap:6px;white-space:nowrap}label.
 <div class="card"><b>السوشيال ميديا (بتظهر في صفحة المزيد)</b><label>فيسبوك (رابط الصفحة)<input id="s_fb" placeholder="facebook.com/اسم-الصفحة"></label><label>إنستجرام<input id="s_ig" placeholder="instagram.com/اسم-الحساب"></label><label>تيك توك<input id="s_tt" placeholder="tiktok.com/@اسم-الحساب"></label><small>واتساب بيتاخد من رقم التواصل فوق.</small><label>اسم المبرمج (بيظهر آخر صفحة المزيد)<input id="s_dev" placeholder="محمد أبو السعود"></label></div>
 <div class="card"><b>إعلان ونقاط وهدايا</b><label>إعلان للزبائن (بيظهر في الإشعارات)<input id="s_ann" placeholder="مثلاً: خصم 10% يوم الجمعة"></label><label>كل كام جنيه = نقطة<input id="s_pp" type="number" min="1" placeholder="10"></label><label>الهدايا (سطر لكل هدية: عدد النقاط|الهدية)<textarea id="s_gifts" rows="4" placeholder="100|توصيل مجاني&#10;300|هدية من المحل"></textarea></label><small>النقاط بتتحسب من الطلبات المسلّمة بس. لما الزبون يستبدل هدية اخصم نقاطه من "الحسابات المسجلة" في تاب الزبائن.</small></div>
 <div class="card"><b>رسايل الواتساب الجاهزة للزبون</b><small>اكتبها زي ما تحب. تقدر تستخدم: {name} اسم الزبون، {id} رقم الطلب، {total} الإجمالي، {items} الأصناف، {shop} اسم المحل، {address} العنوان.</small><label>عند استلام الطلب<textarea id="s_m_new" rows="4"></textarea></label><label>لما الطلب يبقى بيتجهز<textarea id="s_m_prep" rows="3"></textarea></label><label>لما يخرج للتوصيل<textarea id="s_m_out" rows="3"></textarea></label><label>بعد التسليم<textarea id="s_m_done" rows="3"></textarea></label><label>لو اتلغى<textarea id="s_m_cancel" rows="3"></textarea></label></div>
+<div class="card"><b>نسخة احتياطية</b><small id="bkst"></small><div class="wam"><button onclick="bkExport()">⬇️ تنزيل نسخة احتياطية</button><button class="gh" onclick="$('bkf').click()">⬆️ استرجاع من نسخة</button><input id="bkf" type="file" accept=".json" hidden onchange="bkRestore(this)"></div><small>النسخة فيها المنتجات (بصورها ومخزونها) والإعدادات والأقسام والطلبات والحسابات والمحافظ. الاسترجاع بيرجّع المنتجات والإعدادات والمحافظ بس (الطلبات والحسابات بتفضل محفوظة في الملف للمراجعة). اعمل نسخة مرة في الأسبوع.</small></div>
+<div class="card"><b>سياسة الخصوصية والشروط</b><small>سيبها فاضية لو عايز النص الافتراضي (راجعه الأول من صفحة المزيد في التطبيق). لو كتبت هنا هيظهر نصك للزبائن بدله.</small><textarea id="s_privacy" rows="8" placeholder="اكتب سياسة الخصوصية والشروط بتاعتك هنا..."></textarea></div>
 <div class="card"><b>مناطق التوصيل وأسعارها</b><div id="ar" style="display:flex;flex-direction:column;gap:8px"></div><button class="gh" onclick="addA()">+ منطقة</button></div>
 <button id="ssave">حفظ الإعدادات</button>
 </section>
@@ -111,7 +114,7 @@ const app=initializeApp(cfg,'admin'),auth=initializeAuth(app,{persistence:REM?[i
 const $=i=>document.getElementById(i),F=n=>$('f_'+n);
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ST={new:'جديد',prep:'بيتجهز',out:'في الطريق',done:'اتسلم',cancel:'ملغي'};
-let baseCats='',catsDirty=false,stale=false,stockInit='',O=[],P=[],fl='all',editId=null,img='',started=false,firstO=true,sLoaded=false;
+let QE=null,baseCats='',catsDirty=false,stale=false,stockInit='',O=[],P=[],fl='all',editId=null,img='',started=false,firstO=true,sLoaded=false;
 window.$=$;window.AR=[];
 const DEF={n:'سوبر ماركت أبو السعود',a:'قلوصنا غرب البلد، شارع أبو السعود',p:'01143680295',h:'يومياً من 8 صباحاً إلى 10 مساءً',ip:'01143680295',vc:'01004211974',areas:[{n:'قلوصنا',fee:15,on:true}]};
 const DEMO=[['زيت عباد الشمس 1 لتر','زيوت',80,85,'زجاجة','كرتونة',12,'عرض سعر',1],['زيت خليط 700 مل','زيوت',55,0,'زجاجة','كرتونة',12,'',0],
@@ -269,6 +272,41 @@ function dO(){
 <small>📩 رسالة واتساب للزبون:</small><div class="wam">${MK.map(k=>`<button class="${o.status===MS[k][0]?'':'gh'}" onclick="wa('${o.id}','${k}')">${MS[k][1]}${k==='m_new'&&o.ack?' ✔':''}</button>`).join('')}</div>
 <select onchange="setSt('${o.id}',this.value)">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${o.status===k?'selected':''}>${v}</option>`).join('')}</select></div>`}).join(''):'<p><small>مفيش طلبات هنا</small></p>'}
 
+// ===== نسخ / تعديل سريع / استيراد / نسخة احتياطية =====
+window.qe=id=>{QE=QE===id?null:id;dP()};
+window.qsave=async id=>{const p=P.find(x=>x.id===id),pr=+$('qp').value,sv=$('qs').value.trim(),d={updatedAt:serverTimestamp()};if(!p)return;if(pr>0&&pr!==+p.price)d.price=pr;if(sv!==String(p.stock==null?'':p.stock))d.stock=sv===''?null:Math.max(0,Math.round(+sv)||0);
+ try{await updateDoc(doc(db,'products',id),d);QE=null;dP()}catch(e){alert('مقدرتش أحفظ: '+e.message)}};
+window.dupP=id=>{ep(id);editId=null;F('name').value=F('name').value+' (نسخة)';F('stock').value='';stockInit='';$('pdel').hidden=true;$('pf').scrollIntoView&&$('pf').scrollIntoView()};
+const dl=(name,type,txt)=>{const b=new Blob([txt],{type}),x=document.createElement('a');x.href=URL.createObjectURL(b);x.download=name;document.body.appendChild(x);x.click();x.remove()};
+const bkInfo=()=>{let t=0;try{t=+localStorage.getItem('abuBk')||0}catch(e){}const d=t?Math.floor((Date.now()-t)/864e5):null;$('bkst').textContent=d===null?'⚠️ لسه معملتش نسخة احتياطية':'آخر نسخة: من '+d+' يوم'+(d>7?' ⚠️ حان وقت نسخة جديدة':' ✅')};
+window.bkExport=async()=>{try{const sv=await getDoc(doc(db,'settings','shop')),data={app:'abosaud',v:1,at:new Date().toISOString(),settings:sv.exists()?sv.data():{},products:P,orders:O,customers:CU,wallets:WL};
+ dl('abosaud-backup-'+new Date().toISOString().slice(0,10)+'.json','application/json',JSON.stringify(data,function(k,v){const o=this[k];return o&&o.toDate?o.toDate().toISOString():v}));try{localStorage.setItem('abuBk',Date.now())}catch(e){}bkInfo()}catch(e){alert('مقدرتش أعمل النسخة: '+e.message)}};
+window.bkRestore=async inp=>{const f=inp.files[0];inp.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(d.app!=='abosaud'||!Array.isArray(d.products))throw new Error('الملف ده مش نسخة احتياطية من التطبيق');
+ if(!confirm('هرجّع '+d.products.length+' منتج والإعدادات والمحافظ من النسخة دي (بيكتب فوق اللي موجود بنفس الكود، وبيرجّع المخزون زي ما كان). نكمّل؟'))return;
+ const strip=o=>{const c={...o};delete c.id;delete c.updatedAt;delete c.createdAt;return c};let n=0;
+ for(let i=0;i<d.products.length;i+=20)await Promise.all(d.products.slice(i,i+20).map(p=>setDoc(doc(db,'products',p.id),{...strip(p),updatedAt:serverTimestamp()}).then(()=>n++)));
+ if(d.settings&&Object.keys(d.settings).length){const s={...d.settings};delete s.av;await setDoc(doc(db,'settings','shop'),s,{merge:true})}
+ for(const [id,w] of Object.entries(d.wallets||{}))await setDoc(doc(db,'wallets',id),strip(w),{merge:true});
+ alert('اترجع '+n+' منتج والإعدادات ✅. حدّث الصفحة.')}catch(e){alert('مقدرتش أرجّع: '+e.message)}};
+setTimeout(bkInfo,300);
+const HD={name:['الاسم','اسم المنتج','name'],cat:['القسم','cat'],sub:['الفئة','sub'],price:['السعر','price'],oldPrice:['السعر قبل الخصم','السعر القديم'],pieceName:['الوحدة','وحدة القطعة'],packName:['اسم الكرتونة','الكرتونة'],packN:['عدد القطع بالكرتونة','عدد القطع'],packPrice:['سعر الكرتونة'],stock:['المخزون','الكمية'],desc:['الوصف']};
+const csvParse=t=>{const rows=[];let r=[],c='',q=false;t=t.replace(/^\uFEFF/,'');const push=()=>{r.push(c);c='';if(r.some(x=>x.trim()!==''))rows.push(r);r=[]};
+ for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===','||ch==='\t'||ch===';'){r.push(c);c=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;push()}else c+=ch}
+ if(c!==''||r.length)push();return rows};
+const loadX=()=>window.XLSX?0:new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=res;s.onerror=()=>rej(new Error('مقدرتش أحمّل قارئ Excel. جرّب تحفظ الملف CSV'));document.head.appendChild(s)});
+window.impTpl=()=>{const R=[['الاسم','القسم','الفئة','السعر','السعر قبل الخصم','الوحدة','اسم الكرتونة','عدد القطع بالكرتونة','سعر الكرتونة','المخزون','الوصف'],['سمنة كريستال 1 كجم','سمنة','كريستال',95,100,'قطعة','كرتونة',12,1100,40,'سمنة نباتية'],['شاي ليبتون 100 جم','شاي وبن','',30,'','علبة','','','',100,'']];
+ dl('products-template.csv','text/csv;charset=utf-8','\uFEFF'+R.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\r\n'))};
+window.impFile=async inp=>{const f=inp.files[0];inp.value='';if(!f)return;try{let rows;
+ if(/\.xlsx?$/i.test(f.name)){await loadX();const wb=XLSX.read(await f.arrayBuffer());rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''})}else rows=csvParse(await f.text());
+ if(rows.length<2)throw new Error('الملف فاضي');const hd=rows[0].map(x=>String(x).trim()),col={};Object.entries(HD).forEach(([k,ns])=>{const i=hd.findIndex(h=>ns.includes(h));if(i>=0)col[k]=i});
+ if(col.name===undefined||col.cat===undefined||col.price===undefined)throw new Error('لازم الأعمدة: الاسم، القسم، السعر (حمّل النموذج)');
+ const key=p=>(String(p.name).trim()+'|'+String(p.cat).trim()).toLowerCase(),m=new Map(),bad=[];
+ rows.slice(1).forEach((r,ix)=>{const g=k=>col[k]===undefined?'':String(r[col[k]]).trim(),price=+g('price').replace(/[^\d.]/g,'');if(!g('name')||!g('cat')||!(price>0)){bad.push(ix+2);return}
+  const o={name:g('name'),cat:g('cat'),price};['sub','pieceName','packName','desc'].forEach(k=>{if(g(k))o[k]=g(k)});['oldPrice','packN','packPrice'].forEach(k=>{if(g(k)!==''&&+g(k)>=0)o[k]=+g(k)});if(g('stock')!=='')o.stock=Math.max(0,Math.round(+g('stock'))||0);m.set(key(o),o)});
+ const items=[...m.values()],ex=new Map(P.map(p=>[key({name:p.name,cat:p.cat}),p])),add=items.filter(o=>!ex.has(key(o))).length;if(!items.length)throw new Error('مفيش صفوف صالحة في الملف');
+ if(!confirm('هضيف '+add+' منتج جديد وأحدّث '+(items.length-add)+' موجود (بنفس الاسم والقسم)'+(bad.length?'. وهتجاهل '+bad.length+' صف ناقص بيانات (صفوف: '+bad.slice(0,8).join('، ')+')':'')+'. نكمّل؟'))return;
+ let n=0;for(let i=0;i<items.length;i+=15)await Promise.all(items.slice(i,i+15).map(o=>{const p=ex.get(key(o));return(p?updateDoc(doc(db,'products',p.id),{...o,updatedAt:serverTimestamp()}):addDoc(collection(db,'products'),{...o,best:false,tag:'',img:'',out:false,active:true,updatedAt:serverTimestamp()})).then(()=>n++)}));
+ alert('تم: '+n+' منتج ✅')}catch(e){alert('مقدرتش أستورد: '+e.message)}};
 // ===== ترتيب المنتجات والفئات =====
 const cio=n=>{const k=CT.findIndex(c=>c.n===n);return k<0?999:k},sbo=p=>{const c=CT.find(c=>c.n===p.cat),k=((c&&c.subs)||[]).indexOf(p.sub);return k<0?999:k};
 const pcmpA=(a,b)=>cio(a.cat)-cio(b.cat)||sbo(a)-sbo(b)||(a.ord??9999)-(b.ord??9999)||(a.name||'').localeCompare(b.name||'','ar');
@@ -286,7 +324,7 @@ function dP(){const q=$('ps').value.trim().toLowerCase();
  .map(p=>`<div class="card pi"><img ${p.img?`src="${h(p.img)}"`:''} alt=""><div class="t"><b>${h(p.name)}</b><br><small>${h(p.cat)}${p.sub?' › '+h(p.sub):''} · ${h(p.price)} ج${p.packN?` · ${h(p.packName)} (${h(p.packN)})`:''}${p.stock!=null?` · <b style="color:${p.stock<=5?'#c8342b':'inherit'}">مخزون ${h(p.stock)}</b>`:''}</small></div>
 <label class="ck"><input type="checkbox" ${p.out?'checked':''} onchange="tg('${p.id}','out',this.checked)"> خلصان</label>
 <label class="ck"><input type="checkbox" ${p.active!==false?'checked':''} onchange="tg('${p.id}','active',this.checked)"> ظاهر</label>
-<button class="gh" onclick="mvP('${p.id}',-1)">↑</button><button class="gh" onclick="mvP('${p.id}',1)">↓</button> <button class="gh" onclick="ep('${p.id}')">تعديل</button></div>`).join('')||'<p><small>مفيش منتجات لسه. دوس "+ منتج".</small></p>'}
+<button class="gh" onclick="mvP('${p.id}',-1)">↑</button><button class="gh" onclick="mvP('${p.id}',1)">↓</button> <button class="gh" onclick="qe('${p.id}')">⚡</button><button class="gh" onclick="dupP('${p.id}')">📄</button><button class="gh" onclick="ep('${p.id}')">تعديل</button>${QE===p.id?`<div class="qe" style="width:100%;display:flex;gap:6px;margin-top:8px"><input id="qp" type="number" step="any" value="${h(p.price)}" placeholder="السعر"><input id="qs" type="number" min="0" value="${p.stock==null?'':h(p.stock)}" placeholder="المخزون"><button onclick="qsave('${p.id}')">حفظ</button></div>`:''}</div>`).join('')||'<p><small>مفيش منتجات لسه. دوس "+ منتج".</small></p>'}
 window.np=()=>{editId=null;img='';['name','cat','price','old','piece','pack','n','pp','stock','desc'].forEach(k=>F(k).value='');fillSub('');F('best').checked=false;F('tag').value='';F('img').value='';F('out').checked=false;F('active').checked=true;$('pv').removeAttribute('src');$('pdel').hidden=true;$('pf').hidden=false;F('name').focus()};
 window.ep=id=>{const p=P.find(x=>x.id===id);if(!p)return;np();editId=id;img=p.img||'';
  F('name').value=p.name||'';F('cat').value=p.cat||'';F('price').value=p.price||'';F('old').value=p.oldPrice||'';F('piece').value=p.pieceName||'';F('pack').value=p.packName||'';F('n').value=p.packN||'';F('pp').value=p.packPrice||'';F('best').checked=!!p.best;F('tag').value=p.tag||'';F('out').checked=!!p.out;F('active').checked=p.active!==false;F('desc').value=p.desc||'';fillSub(p.sub||'');F('stock').value=p.stock==null?'':p.stock;stockInit=F('stock').value;
@@ -303,7 +341,7 @@ $('psave').onclick=async()=>{
 $('pdel').onclick=async()=>{if(editId&&confirm('تمسح المنتج ده نهائياً؟')){await deleteDoc(doc(db,'products',editId));$('pf').hidden=true}};
 
 // ===== الإعدادات والتوصيل =====
-const SF=['n','a','p','h','ip','vc','fb','ig','tt','dev','ann','pp','gifts','m_new','m_prep','m_out','m_done','m_cancel'];
+const SF=['n','a','p','h','ip','vc','fb','ig','tt','dev','ann','pp','gifts','m_new','m_prep','m_out','m_done','m_cancel','privacy'];
 function dA(){$('ar').innerHTML=window.AR.map((a,i)=>`<div class="ar"><input value="${h(a.n)}" placeholder="اسم المنطقة" oninput="AR[${i}].n=this.value"><input type="number" min="0" value="${h(a.fee)}" oninput="AR[${i}].fee=+this.value"><label class="ck"><input type="checkbox" ${a.on?'checked':''} onchange="AR[${i}].on=this.checked"> شغالة</label><button class="rd" onclick="AR.splice(${i},1);dA()">🗑</button></div>`).join('')}
 window.dA=dA;window.addA=()=>{window.AR.push({n:'',fee:15,on:true});dA()};
 function fillS(d){loadCats(d.cats);SF.forEach(k=>$('s_'+k).value=d[k]||'');MK.forEach(k=>{if(!$('s_'+k).value)$('s_'+k).value=DEFT[k]});window.AR.length=0;(d.areas||[]).forEach(a=>window.AR.push(a));dA();dO()}
